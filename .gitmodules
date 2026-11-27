@@ -17,3 +17,6 @@
 	path = tools/sp-ini
 	url = https://github.com/SEARATS/sp-ini.git
 	branch = main
+[submodule "external/sp-internals"]
+	path = external/sp-internals
+	url = https://github.com/SEARATS/sp-internals.git
