@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.2.2</Version>
+    <Version>0.2.3</Version>
+    <UseSeaPowerInternals>true</UseSeaPowerInternals>
     <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\SeaPowerGameBridge</PluginDeployDirectory>
   </PropertyGroup>
   <ItemGroup>

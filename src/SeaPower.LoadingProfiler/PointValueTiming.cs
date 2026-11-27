@@ -3,6 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using Newtonsoft.Json;
 using UnityEngine;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace SeaPower.LoadingProfiler;
 
@@ -15,12 +16,12 @@ internal static class PointValueTiming
     private static int unitHits, unitMisses, ammoHits, ammoMisses;
     private static readonly ulong[] firstHashSteps = new ulong[4];
     private static int hashSteps;
-    private static readonly MethodInfo appendHash = AccessTools.Method(typeof(PointValueCache), "Fnv1a");
+    private static readonly MethodInfo appendHash = GameInternals.SeaPower_PointValueCache.Methods.Fnv1a.Info;
     private static readonly Func<ulong, string, ulong> append = AccessTools.MethodDelegate<Func<ulong, string, ulong>>(appendHash);
 
     internal static void Install(Harmony harmony)
     {
-        harmony.Patch(AccessTools.Method(typeof(PointValueCalculator), "EnsureValues"),
+        harmony.Patch(GameInternals.SeaPower_PointValueCalculator.Methods.EnsureValues.Info,
             new HarmonyMethod(typeof(PointValueTiming), nameof(Begin)), finalizer: new(typeof(PointValueTiming), nameof(Finish)));
         (Type Type, string Method)[] targets =
         [
@@ -36,7 +37,7 @@ internal static class PointValueTiming
         }
         foreach (string name in new[] { "ComputeGlobalHash", "TryGet", "TryGetAmmoPrice" })
             harmony.Patch(AccessTools.Method(typeof(PointValueCache), name), postfix: new(typeof(PointValueTiming), name));
-        harmony.Patch(AccessTools.Method(typeof(PointValueCache), "ComputeGlobalHash"),
+        harmony.Patch(GameInternals.SeaPower_PointValueCache.Methods.ComputeGlobalHash.Info,
             transpiler: new(typeof(PointValueTiming), nameof(TraceHashInputs)));
     }
 

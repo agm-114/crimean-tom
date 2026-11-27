@@ -12,7 +12,7 @@ internal static class AmphibiousMovement
     private static IEnumerable<CodeInstruction> AllowWater(IEnumerable<CodeInstruction> instructions)
     {
         var code = instructions.ToList();
-        var height = AccessTools.Method(typeof(TerrainUtils), nameof(TerrainUtils.GetHeightAt), [typeof(GeoPosition), typeof(bool), typeof(bool), typeof(bool)]);
+        var height = SP.Internals.Generated.Seapower_Scripts.SeaPower_TerrainUtils.Methods.GetHeightAt.Info;
         var replacement = AccessTools.Method(typeof(AmphibiousMovement), nameof(MovementHeight));
         if (code.Count(instruction => instruction.Calls(height)) != 2)
             throw new InvalidOperationException("LandUnit.ApplyMovement terrain checks changed.");

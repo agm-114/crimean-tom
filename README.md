@@ -43,6 +43,10 @@ source packages, runtime dependencies, and the original commit map.
 related managed assemblies from a local game installation. See the
 [build and usage guide](external/sp-internals/README.md).
 
+Game projects that set `UseSeaPowerInternals` embed the generated bindings in
+their own DLL. Controls & Settings uses its own pin of the same submodule.
+Initialize submodules recursively before building either repository.
+
 ## Build and deploy
 
 The [Sea Power INI editor tools](tools/sp-ini) submodule provides the VS Code extension, standalone language server and PSPad checker.

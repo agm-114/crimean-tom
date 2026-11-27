@@ -4,14 +4,16 @@ using Noesis;
 using SeaPower;
 using SeapowerUI;
 using SeapowerUI.ViewModels;
+using SP.Internals;
+using Campaign = SP.Internals.Generated.Seapower_Scripts.SeaPower_LinearCampaign;
+using GameSingleton = SP.Internals.Generated.Seapower_Scripts.SeaPower_Singleton_1;
 
 namespace SeaPower.GameBridge;
 
 internal static class MenuControls
 {
-    private static readonly Func<bool, bool> CampaignExists = (Func<bool, bool>)typeof(Singleton<>)
-        .MakeGenericType(typeof(MissionManager).Assembly.GetType("SeaPower.LinearCampaign", throwOnError: true))
-        .GetMethod("InstanceExists")!.CreateDelegate(typeof(Func<bool, bool>));
+    private static readonly Func<bool, bool> CampaignExists = GameSingleton.Methods.InstanceExists
+        .On(GameSingleton.Type.Info.MakeGenericType(Campaign.Type.Info)).Bind<Func<bool, bool>>();
     internal static bool InCampaign => CampaignExists(false);
     private static readonly Dictionary<string, string> Buttons = new()
     {

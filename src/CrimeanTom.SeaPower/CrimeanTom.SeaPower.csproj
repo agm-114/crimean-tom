@@ -2,7 +2,8 @@
   <PropertyGroup>
     <AssemblyName>CrimeanTom.SeaPower</AssemblyName>
     <RootNamespace>CrimeanTom.SeaPower</RootNamespace>
-    <Version>0.3.4</Version>
+    <Version>0.3.5</Version>
+    <UseSeaPowerInternals>true</UseSeaPowerInternals>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\CrimeanTomOperations</PluginDeployDirectory>

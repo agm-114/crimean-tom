@@ -1,11 +1,11 @@
 using System.Reflection;
-using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using SeaPower;
 using Unity.Entities;
 using UnityEngine;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -17,8 +17,8 @@ internal class UnitWorkerOutput
         typeof(SimpleAircraftParameters), typeof(SimpleHelicopterParameters), typeof(SimpleLandUnitParameters),
         typeof(SimpleBiologicParameters)
     ];
-    private static readonly FieldInfo pendingSensors = AccessTools.Field(typeof(SimpleObjectParameters), "_pendingSensorEntities");
-    private static readonly FieldInfo pendingSignature = AccessTools.Field(typeof(SimpleObjectParameters), "_pendingSignature");
+    private static readonly FieldInfo pendingSensors = GameInternals.SeaPower_SimpleObjectParameters.Fields._pendingSensorEntities.Info;
+    private static readonly FieldInfo pendingSignature = GameInternals.SeaPower_SimpleObjectParameters.Fields._pendingSignature.Info;
     private static readonly JsonSerializerSettings settings = new()
     {
         ContractResolver = new DataMembers(), ConstructorHandling = ConstructorHandling.AllowNonPublicDefaultConstructor,

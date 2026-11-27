@@ -4,7 +4,9 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using SeaPower;
+using SP.Internals;
 using Debug = UnityEngine.Debug;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -13,15 +15,14 @@ internal static class DeferredPointValues
 {
     private const double FrameBudgetMilliseconds = 8;
     private delegate void ApplyPrice(string folder, string name, SimpleObjectParameters unit, ref int computed, ref int cached);
-    private static readonly ApplyPrice apply = AccessTools.MethodDelegate<ApplyPrice>(
-        AccessTools.Method(typeof(PointValueCalculator), "ApplyValues"));
-    private static readonly Action<UnitMetadataProvider> mirror = AccessTools.MethodDelegate<Action<UnitMetadataProvider>>(
-        AccessTools.Method(typeof(UnitMetadataProvider), "MirrorLoadoutUnitCosts"));
-    private static readonly HashSet<SimpleObjectParameters> applied = AccessTools.StaticFieldRefAccess<HashSet<SimpleObjectParameters>>(
-        typeof(PointValueCalculator), "_applied");
-    private static readonly MethodInfo dump = AccessTools.Method(typeof(PointValueDump), "Dump");
-    private static readonly MethodInfo dumpAmmo = AccessTools.Method(typeof(PointValueAmmoPricer), "DumpCsv");
-    private static readonly FieldInfo computedAmmo = AccessTools.Field(typeof(PointValueAmmoPricer), "_computed");
+    private static readonly ApplyPrice apply = GameInternals.SeaPower_PointValueCalculator.Methods.ApplyValues.Info.Bind<ApplyPrice>();
+    private static readonly MethodInfo mirrorCosts = GameInternals.SeaPower_UnitMetadataProvider.Methods.MirrorLoadoutUnitCosts.Info;
+    private static readonly Action<UnitMetadataProvider> mirror = mirrorCosts.Bind<Action<UnitMetadataProvider>>();
+    private static readonly HashSet<SimpleObjectParameters> applied =
+        GameInternals.SeaPower_PointValueCalculator.Fields._applied.Info.StaticGetter<HashSet<SimpleObjectParameters>>()();
+    private static readonly MethodInfo dump = GameInternals.SeaPower_PointValueDump.Methods.Dump.Info;
+    private static readonly MethodInfo dumpAmmo = GameInternals.SeaPower_PointValueAmmoPricer.Methods.DumpCsv.Info;
+    private static readonly FieldInfo computedAmmo = GameInternals.SeaPower_PointValueAmmoPricer.Fields._computed.Info;
     private static UnitMetadataProvider? pending;
     private static bool taking;
     internal static bool Running => pending != null;
@@ -48,8 +49,9 @@ internal static class DeferredPointValues
     private static IEnumerable<CodeInstruction> Defer(IEnumerable<CodeInstruction> code)
     {
         var instructions = code.ToList();
-        var ensure = instructions.Where(i => i.Calls(AccessTools.Method(typeof(PointValueCalculator), nameof(PointValueCalculator.EnsureValues)))).ToArray();
-        var sync = instructions.Where(i => i.Calls(AccessTools.Method(typeof(UnitMetadataProvider), "MirrorLoadoutUnitCosts"))).ToArray();
+        var ensureValues = GameInternals.SeaPower_PointValueCalculator.Methods.EnsureValues.Info;
+        var ensure = instructions.Where(i => i.Calls(ensureValues)).ToArray();
+        var sync = instructions.Where(i => i.Calls(mirrorCosts)).ToArray();
         if (ensure.Length != 1 || sync.Length != 1) return instructions;
         ensure[0].operand = AccessTools.Method(typeof(DeferredPointValues), nameof(Queue));
         sync[0].opcode = OpCodes.Call;

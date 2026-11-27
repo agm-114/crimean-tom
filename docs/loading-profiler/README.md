@@ -1,5 +1,11 @@
 # Loading Profiler
 
+## 0.2.1 unreleased
+
+- Startup and pricing instrumentation use generated Sea Power bindings for fixed targets.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
 Development mod for measuring Sea Power startup and scenario loading. It records
 timings without changing load order, skipping work, dismissing dialogs or
 altering scenario behavior. No network service or game-control commands.

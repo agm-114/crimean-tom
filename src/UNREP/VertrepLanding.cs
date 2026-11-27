@@ -2,6 +2,7 @@ using HarmonyLib;
 using System.Reflection.Emit;
 using SeaPower;
 using UnityEngine;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace UNREP;
 
@@ -268,7 +269,7 @@ internal partial class VertrepLanding : IDisposable
     [HarmonyTranspiler, HarmonyPatch(typeof(HelicopterLanding), nameof(HelicopterLanding.onFixedUpdate))]
     private static IEnumerable<CodeInstruction> KeepRotorsRunning(IEnumerable<CodeInstruction> instructions)
     {
-        var stop = AccessTools.Method(typeof(HelicopterFlightControlSystem), nameof(HelicopterFlightControlSystem.stopRotors));
+        var stop = GameInternals.SeaPower_HelicopterFlightControlSystem.Methods.stopRotors.Info;
         var code = instructions.ToList();
         if (code.Count(instruction => instruction.Calls(stop)) != 1)
             throw new InvalidOperationException("Native helicopter rotor shutdown changed");
