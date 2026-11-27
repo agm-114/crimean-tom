@@ -2,15 +2,14 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using SeapowerUI.ViewModels;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace CrimeanTom.SeaPower;
 
 [HarmonyPatch]
 internal static class CoalitionBuilderNationFilterSortPatch
 {
-    private static MethodBase TargetMethod() => AccessTools.Method(
-        typeof(LinearCampaignTaskForceBuilderViewModel),
-        "RebuildNationFilters");
+    private static MethodBase TargetMethod() => GameInternals.SeapowerUI_ViewModels_LinearCampaignTaskForceBuilderViewModel.Methods.RebuildNationFilters.Info;
 
     private static void Prefix(string ____selectedNationFilter, out string __state) =>
         __state = ____selectedNationFilter;
@@ -63,9 +62,7 @@ internal static class CoalitionBuilderRosterFilterPatch
         typeof(TaskForceNationRules),
         nameof(TaskForceNationRules.NationMatchesFilter));
 
-    private static MethodBase TargetMethod() => AccessTools.Method(
-        typeof(LinearCampaignTaskForceBuilderViewModel),
-        "AddFilteredRosterGroups");
+    private static MethodBase TargetMethod() => GameInternals.SeapowerUI_ViewModels_LinearCampaignTaskForceBuilderViewModel.Methods.AddFilteredRosterGroups.Info;
 
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {

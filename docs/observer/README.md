@@ -1,5 +1,11 @@
 # Observer
 
+## 0.1.5 unreleased
+
+- Observer caches a typed delegate for the native task-force side setter.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
 ## 0.1.4 unreleased
 
 - Verified startup under Keel on Sea Power `0.9.3-261116` with both Euromod packs enabled.

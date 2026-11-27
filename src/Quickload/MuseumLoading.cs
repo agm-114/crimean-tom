@@ -6,6 +6,7 @@ using SeapowerUI;
 using SeapowerUI.ViewModels;
 using Debug = UnityEngine.Debug;
 using Time = UnityEngine.Time;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -94,9 +95,9 @@ internal static class MuseumLoading
     private static void SetMode(ObjectInformationViewModel model, bool testing, System.Windows.Input.ICommand? test,
         System.Windows.Input.ICommand? select)
     {
-        AccessTools.PropertySetter(typeof(ObjectInformationViewModel), nameof(ObjectInformationViewModel.IsTestMode)).Invoke(model, [testing]);
-        AccessTools.PropertySetter(typeof(ObjectInformationViewModel), nameof(ObjectInformationViewModel.TestCommand)).Invoke(model, [test]);
-        AccessTools.PropertySetter(typeof(ObjectInformationViewModel), nameof(ObjectInformationViewModel.SelectItem)).Invoke(model, [select]);
+        GameInternals.SeapowerUI_ViewModels_ObjectInformationViewModel.Methods.set_IsTestMode.Info.Invoke(model, [testing]);
+        GameInternals.SeapowerUI_ViewModels_ObjectInformationViewModel.Methods.set_TestCommand.Info.Invoke(model, [test]);
+        GameInternals.SeapowerUI_ViewModels_ObjectInformationViewModel.Methods.set_SelectItem.Info.Invoke(model, [select]);
     }
 
     private static IEnumerator OpenMuseum(IEnumerator native)

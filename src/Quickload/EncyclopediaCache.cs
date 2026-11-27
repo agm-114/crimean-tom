@@ -9,6 +9,7 @@ using SeaPower;
 using Seapower;
 using Debug = UnityEngine.Debug;
 using Task = System.Threading.Tasks.Task;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -254,8 +255,8 @@ internal static class EncyclopediaCache
 
     private class MuseumMembers : DefaultContractResolver
     {
-        private static readonly FieldInfo description = AccessTools.Field(typeof(MuseumEntry), "description");
-        private static readonly FieldInfo ammoPoints = AccessTools.Field(typeof(MuseumWeaponEntry), "<AmmoPointsCost>k__BackingField");
+        private static readonly FieldInfo description = GameInternals.SeaPower_MuseumEntry.Fields.description.Info;
+        private static readonly FieldInfo ammoPoints = GameInternals.SeaPower_MuseumWeaponEntry.Fields._AmmoPointsCost_k__BackingField.Info;
         private static readonly HashSet<string> ignored =
         [
             nameof(MuseumEntry.IsExpanded), nameof(MuseumEntry.IsSelected), nameof(MuseumEntry.FilteredMuseumEntries),

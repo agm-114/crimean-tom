@@ -1,5 +1,11 @@
 # Quickload
 
+## 0.2.8 unreleased
+
+- Startup, campaign pricing, and encyclopedia hooks use generated Sea Power bindings for fixed targets.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
 ## 0.2.7 unreleased
 
 Quickload resolves its patch targets directly in the game's assembly. All

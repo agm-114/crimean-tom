@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
+    <UseSeaPowerInternals>true</UseSeaPowerInternals>
     <BepInExDir>$(SeaPowerDir)\BepInEx</BepInExDir>
     <PluginDeployDirectory>$(BepInExDir)\plugins\SeaPower.LoadingProfiler</PluginDeployDirectory>
   </PropertyGroup>

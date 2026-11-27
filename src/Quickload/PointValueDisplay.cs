@@ -3,15 +3,17 @@ using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using SeaPower;
 using SeapowerUI;
+using SP.Internals;
 using Task = System.Threading.Tasks.Task;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
 [HarmonyPatch]
 internal static class PointValueDisplay
 {
-    private static readonly Action<MuseumEntry, string> notify = AccessTools.MethodDelegate<Action<MuseumEntry, string>>(
-        AccessTools.Method(typeof(MuseumEntry), "NotifyPropertyChanged"));
+    private static readonly Action<MuseumEntry, string> notify =
+        GameInternals.SeaPower_MuseumEntry.Methods.NotifyPropertyChanged.Info.Bind<Action<MuseumEntry, string>>();
     private static readonly HashSet<MuseumObjectEntry> visible = [];
     private static Dictionary<string, int> previous = new(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, int> current = new(StringComparer.OrdinalIgnoreCase);

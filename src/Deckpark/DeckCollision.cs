@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using SeaPower;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Deckpark;
 
@@ -11,11 +12,11 @@ internal static class DeckCollision
     // Other ships avoid the carrier's hull. Its deck equipment is not a separate vessel.
     [HarmonyTranspiler, HarmonyPatch(typeof(CollisionAvoidanceJobScheduler), nameof(CollisionAvoidanceJobScheduler.CreateAndSchedule))]
     private static IEnumerable<CodeInstruction> JobCandidates(IEnumerable<CodeInstruction> instructions) => Replace(instructions,
-        AccessTools.PropertyGetter(typeof(ObjectBase), nameof(ObjectBase.IsDestroyed)), nameof(Exclude));
+        GameInternals.SeaPower_ObjectBase.Methods.get_IsDestroyed.Info, nameof(Exclude));
 
     [HarmonyTranspiler, HarmonyPatch(typeof(ObjectCollisionAvoidance), nameof(ObjectCollisionAvoidance.CheckCollisionAvoidance))]
     private static IEnumerable<CodeInstruction> LegacyCandidates(IEnumerable<CodeInstruction> instructions) => Replace(instructions,
-        AccessTools.Method(typeof(ObjectBase), nameof(ObjectBase.isUnit)), nameof(IndependentUnit));
+        GameInternals.SeaPower_ObjectBase.Methods.isUnit.Info, nameof(IndependentUnit));
 
     private static IEnumerable<CodeInstruction> Replace(IEnumerable<CodeInstruction> instructions, MethodInfo original, string replacement)
     {

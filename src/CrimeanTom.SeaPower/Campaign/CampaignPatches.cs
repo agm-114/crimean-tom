@@ -2,6 +2,7 @@ using System.Reflection;
 using HarmonyLib;
 using SeaPower;
 using SeapowerUI.ViewModels;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace CrimeanTom.SeaPower;
 
@@ -44,8 +45,7 @@ internal static class CampaignDebriefRecordedPatch
 [HarmonyPatch]
 internal static class CampaignOfferSelectionPatch
 {
-    private static MethodBase TargetMethod() => AccessTools.Method(
-        typeof(LinearCampaignMapViewModel), "SetSelectedMission");
+    private static MethodBase TargetMethod() => GameInternals.SeapowerUI_ViewModels_LinearCampaignMapViewModel.Methods.SetSelectedMission.Info;
     private static void Prefix(object mission) => CampaignContractOffers.Describe(mission);
 }
 
@@ -72,8 +72,7 @@ internal static class CampaignContractPaymentPatch
 [HarmonyPatch]
 internal static class CampaignNoFallbackRewardPatch
 {
-    private static MethodBase TargetMethod() => AccessTools.Method(
-        typeof(LinearCampaignMapViewModel), "ApplyTaskForceCompletionRewards");
+    private static MethodBase TargetMethod() => GameInternals.SeapowerUI_ViewModels_LinearCampaignMapViewModel.Methods.ApplyTaskForceCompletionRewards.Info;
     private static bool Prefix() => !CampaignOperationsState.IsActiveCampaign;
 }
 

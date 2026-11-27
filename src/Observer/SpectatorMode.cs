@@ -1,7 +1,9 @@
 using System.Collections;
 using HarmonyLib;
 using SeaPower;
+using SP.Internals;
 using UnityEngine;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Observer;
 
@@ -9,8 +11,7 @@ namespace Observer;
 internal static class SpectatorMode
 {
     private static readonly Action<Taskforce, Taskforce.TfType> SetRole =
-        AccessTools.MethodDelegate<Action<Taskforce, Taskforce.TfType>>(
-            AccessTools.PropertySetter(typeof(Taskforce), nameof(Taskforce.Side)));
+        GameInternals.SeaPower_Taskforce.Methods.set_Side.Info.Bind<Action<Taskforce, Taskforce.TfType>>();
     private static Taskforce? observer;
     private static bool previousTruth;
     private static bool previousEnemyControl;

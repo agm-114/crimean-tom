@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using SeaPower;
 using UnityEngine;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace UNREP;
 
@@ -13,7 +14,7 @@ internal static class HelicopterSpeedPatch
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> Apply(IEnumerable<CodeInstruction> instructions)
     {
-        var field = AccessTools.Field(typeof(HelicopterFlightControlSystem), nameof(HelicopterFlightControlSystem._allowedVelocityForDistance));
+        var field = GameInternals.SeaPower_HelicopterFlightControlSystem.Fields._allowedVelocityForDistance.Info;
         var adjust = AccessTools.Method(typeof(HelicopterSpeedPatch), nameof(Adjust));
         int matches = 0;
         foreach (var instruction in instructions)

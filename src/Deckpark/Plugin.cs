@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Deckpark;
 
-[ACPlugin("crimean-tom.deckpark", "Deckpark", "0.1.3")]
+[ACPlugin("crimean-tom.deckpark", "Deckpark", "0.1.4")]
 public class Plugin : IAnchorChainMod
 {
     public void TriggerEntryPoint()

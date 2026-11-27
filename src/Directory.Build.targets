@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup Condition="'$(UseSeaPowerInternals)' == 'true'">
+    <InternalsAssemblies Condition="'$(InternalsAssemblies)' == ''">Seapower-Scripts</InternalsAssemblies>
+  </PropertyGroup>
+  <Import Project="../external/sp-internals/src/SpInternals/SpInternals.targets"
+          Condition="'$(UseSeaPowerInternals)' == 'true'" />
+</Project>

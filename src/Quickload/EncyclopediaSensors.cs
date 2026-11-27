@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using SeaPower;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -27,7 +28,7 @@ internal static class EncyclopediaSensors
     private static IEnumerable<CodeInstruction> FilterSensorList(IEnumerable<CodeInstruction> code)
     {
         var instructions = code.ToList();
-        var enumerate = AccessTools.Method(typeof(IniHandler), nameof(IniHandler.getNamesOfAllSections));
+        var enumerate = GameInternals.SeaPower_IniHandler.Methods.getNamesOfAllSections.Info;
         var calls = instructions.Where(instruction => instruction.Calls(enumerate)).ToArray();
         if (calls.Length != 3) return instructions;
         calls[^1].opcode = OpCodes.Call;

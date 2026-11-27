@@ -2,6 +2,8 @@ using System.Runtime.CompilerServices;
 using System.Reflection;
 using HarmonyLib;
 using SeaPower;
+using SP.Internals;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace UNREP;
 
@@ -9,8 +11,8 @@ namespace UNREP;
 internal class SupplyConsumption(Vessel ship)
 {
     private static readonly ConditionalWeakTable<Vessel, SupplyConsumption> Ships = new();
-    private static readonly Action<Compartments, float> SetWantedVelocity = AccessTools.MethodDelegate<Action<Compartments, float>>(
-        AccessTools.PropertySetter(typeof(Compartments), nameof(Compartments.WantedVelocityInKnots)));
+    private static readonly Action<Compartments, float> SetWantedVelocity =
+        GameInternals.SeaPower_Compartments.Methods.set_WantedVelocityInKnots.Info.Bind<Action<Compartments, float>>();
     private readonly List<SupplyBin> bins = SupplyInventory.Additional(ship);
     private readonly double fuelStandard = SupplyTuning.Value(ship, "FuelStandard");
     private readonly double foodUse = SupplyTuning.Value(ship, "FoodUse");

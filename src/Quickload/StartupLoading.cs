@@ -6,6 +6,7 @@ using SeapowerUI;
 using SeapowerUI.ViewModels;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -56,7 +57,7 @@ internal static class StartupLoading
     private static IEnumerable<CodeInstruction> ReplaceStageDispatch(IEnumerable<CodeInstruction> code)
     {
         var instructions = code.ToList();
-        var call = instructions.Single(instruction => instruction.Calls(AccessTools.Method(typeof(LoadAction), nameof(LoadAction.GetEnumerator))));
+        var call = instructions.Single(instruction => instruction.Calls(GameInternals.SeaPower_LoadAction.Methods.GetEnumerator.Info));
         call.opcode = OpCodes.Call;
         call.operand = AccessTools.Method(typeof(StartupLoading), nameof(Dispatch));
         return instructions;

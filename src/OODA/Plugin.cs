@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace OODA;
 
-[ACPlugin("crimean-tom.ooda", "OODA", "0.1.3")]
+[ACPlugin("crimean-tom.ooda", "OODA", "0.1.4")]
 [HarmonyPatch]
 public class Plugin : IAnchorChainMod
 {

@@ -1,5 +1,11 @@
 # Sea Power CLI
 
+## 0.2.3 game bridge unreleased
+
+- The game bridge checks for an active campaign through a generated native singleton binding.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
 ## 0.2.2 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
