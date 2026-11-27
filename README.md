@@ -36,6 +36,13 @@ git submodule update --init --recursive
 See the [library guide](external/sp-controls/README.md) for standalone builds,
 source packages, runtime dependencies, and the original commit map.
 
+## Sea Power internals
+
+[SEARATS/sp-internals](https://github.com/SEARATS/sp-internals) is pinned at
+`external/sp-internals`. It generates C# bindings for Sea Power, Noesis and
+related managed assemblies from a local game installation. See the
+[build and usage guide](external/sp-internals/README.md).
+
 ## Build and deploy
 
 The [Sea Power INI editor tools](tools/sp-ini) submodule provides the VS Code extension, standalone language server and PSPad checker.
