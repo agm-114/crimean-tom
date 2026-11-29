@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 using SeapowerUI;
 
 namespace OODA;

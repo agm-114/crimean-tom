@@ -1,6 +1,6 @@
 using Newtonsoft.Json.Linq;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 using SeapowerUI;
 
 namespace OODA;

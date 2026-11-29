@@ -1,7 +1,8 @@
 # Repository guidance
 
-Module documentation lives in `docs/crimean-tom/`, `docs/deck-tweaks/`
-and `docs/seapower-cli/`. Loading profiler documentation is in `docs/loading-profiler/`.
+Module documentation lives in `docs/crimean-tom/` and `docs/deck-tweaks/`.
+The Sea Power CLI and Game Bridge are documented in `external/sp-cli/README.md`.
+Loading profiler documentation is in `docs/loading-profiler/`.
 Startup optimization documentation is in `docs/quickload/`.
 Wet-deck controls documentation is in `docs/boat-ops/`.
 Amphibious vehicle documentation is in `docs/amphibs/`.

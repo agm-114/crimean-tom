@@ -4,7 +4,7 @@ param(
     [int]$IntervalSeconds = 2
 )
 $ErrorActionPreference = 'Stop'
-$cli = Join-Path $PSScriptRoot '../src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'
+$cli = Join-Path $PSScriptRoot '../external/sp-cli/src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'
 $directory = Split-Path ([IO.Path]::GetFullPath($OutputPath))
 [IO.Directory]::CreateDirectory($directory) | Out-Null
 $deadline = [DateTime]::UtcNow.AddSeconds($DurationSeconds)

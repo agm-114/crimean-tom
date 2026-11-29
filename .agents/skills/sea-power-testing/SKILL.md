@@ -10,14 +10,14 @@ not proof that Sea Power loaded a mod or accepted a generated scenario.
 
 ## Prepare the CLI and deployment
 
-Read the relevant module README and [CLI documentation](../../../docs/seapower-cli/README.md).
+Read the relevant module README and [CLI documentation](../../../external/sp-cli/README.md).
 Build touched projects with `-p:DeployToGame=false` before runtime checks. This
 repository has no maintained automated test suite; do not prescribe `dotnet test`
 as a preflight or add tests just to follow this skill.
 
 ```powershell
-dotnet build src/SeaPower.Cli/SeaPower.Cli.csproj
-./src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe game-status
+dotnet build external/sp-cli/src/SeaPower.Cli/SeaPower.Cli.csproj
+./external/sp-cli/src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe game-status
 ```
 
 Examples below use `seapower-cli` for that executable. `game-status` inspects the installation, processes and log metadata without the bridge or a running game.

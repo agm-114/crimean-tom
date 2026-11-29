@@ -1,6 +1,6 @@
 using SeaPower;
 using CrimeanTom.SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 
 namespace OODA;
 

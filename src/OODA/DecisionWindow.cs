@@ -2,7 +2,7 @@ using System.Globalization;
 using Newtonsoft.Json.Linq;
 using Noesis;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 using UI;
 using SeapowerUI;
 using SeapowerUI.ViewModels;
