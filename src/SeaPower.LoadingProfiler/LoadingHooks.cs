@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
 using SeapowerUI.ViewModels;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace SeaPower.LoadingProfiler;
 
@@ -14,14 +15,14 @@ internal static class LoadingHooks
     private static bool InMissionLoad => Volatile.Read(ref missionLoads) > 0;
     internal static void Install(Harmony harmony)
     {
-        Patch(AccessTools.Method(typeof(LoadScreen), "ExecuteLoadScreen"), nameof(PrepareStages), nameof(TimeScreen));
-        Patch(AccessTools.PropertySetter(typeof(LoadScreen), "LoadText"), nameof(Detail));
-        Patch(AccessTools.Method(typeof(MissionManager), "DoLoad"), nameof(MissionRequested));
-        Patch(AccessTools.Method(typeof(MenuSystemViewModel), "Start"), nameof(CallStart), finalizer: nameof(CallEnd));
+        Patch(GameInternals.SeaPower_LoadScreen.Methods.ExecuteLoadScreen.Info, nameof(PrepareStages), nameof(TimeScreen));
+        Patch(GameInternals.SeaPower_LoadScreen.Methods.set_LoadText.Info, nameof(Detail));
+        Patch(GameInternals.SeaPower_MissionManager.Methods.DoLoad.Info, nameof(MissionRequested));
+        Patch(GameInternals.SeapowerUI_ViewModels_MenuSystemViewModel.Methods.Start.Info, nameof(CallStart), finalizer: nameof(CallEnd));
         string[] routines = ["LoadMission", "loadAssetBundles", "preloadObjects", "LoadBackgroundData", "loadVessels", "loadSubmarines", "loadAircraft", "loadHelicopters", "loadBiologic", "loadLifeRafts", "loadWeapons", "loadFormations"];
         foreach (string routine in routines)
             Patch(AccessTools.Method(typeof(SceneCreator), routine), postfix: nameof(TimeRoutine));
-        Patch(AccessTools.Method(typeof(MissionManager), nameof(MissionManager.PreLoadSystems)), postfix: nameof(TimeRoutine));
+        Patch(GameInternals.SeaPower_MissionManager.Methods.PreLoadSystems.Info, postfix: nameof(TimeRoutine));
         var encyclopedia = AccessTools.TypeByName("SeaPower.EncyclopedicDataManager");
         foreach (string routine in new[] { "LoadSensors", "LoadWeapons", "LoadUnitsFromMetadata" })
             Patch(AccessTools.Method(encyclopedia, routine), postfix: nameof(TimeRoutine), after: ["crimean-tom.quickload"]);

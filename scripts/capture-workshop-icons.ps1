@@ -3,7 +3,7 @@
 param(
     [ValidateSet('all', 'controls', 'settings', 'gallery')][string]$Mod = 'all',
     [string]$OutputDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts/mod-icons'),
-    [string]$Cli = (Join-Path (Split-Path $PSScriptRoot -Parent) 'src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'),
+    [string]$Cli = (Join-Path (Split-Path $PSScriptRoot -Parent) 'external/sp-cli/src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'),
     [string[]]$SettingsPages = @('Deck Tweaks', 'Amphibs', 'UNREP', 'Observer'),
     [string]$AnchorChainDll
 )
@@ -117,11 +117,15 @@ function Save-DemoPages {
 }
 
 function Build-Gallery([string]$Stage, [string]$GameDirectory) {
-    $bridgeSource = Join-Path $root 'src/SeaPower.GameBridge'
+    $cliSource = Join-Path $root 'external/sp-cli/src'
+    $bridgeSource = Join-Path $cliSource 'SeaPower.GameBridge'
     Copy-Item -Path "$bridgeSource/*.cs" -Destination $Stage
-    Copy-Item -LiteralPath "$root/external/sp-controls/scripts/workshop-icon-gallery/UiGallery.cs" -Destination $Stage -Force
     $project = Join-Path $Stage 'SeaPower.GameBridge.csproj'
     [xml]$xml = Get-Content -LiteralPath "$bridgeSource/SeaPower.GameBridge.csproj" -Raw
+    $bridgeNamespace = $xml.Project.PropertyGroup.RootNamespace
+    $gallery = Get-Content -LiteralPath "$root/external/sp-controls/scripts/workshop-icon-gallery/UiGallery.cs" -Raw
+    $gallery.Replace('namespace SeaPower.GameBridge;', "using SeaPower;`n`nnamespace $bridgeNamespace;") |
+        Set-Content -LiteralPath "$Stage/UiGallery.cs" -NoNewline -Encoding utf8
     foreach ($item in $xml.SelectNodes('//*[@Include or @Project]')) {
         $attribute = if ($item.HasAttribute('Include')) { 'Include' } else { 'Project' }
         $path = $item.GetAttribute($attribute)
@@ -133,7 +137,8 @@ function Build-Gallery([string]$Stage, [string]$GameDirectory) {
     $settings.SetAttribute('Project', "$root/external/sp-controls/src/Settings/Settings.props")
     $null = $xml.DocumentElement.AppendChild($settings)
     $xml.Save($project)
-    $buildArgs = @($project, "-p:DirectoryBuildPropsPath=$root/src/Directory.Build.props",
+    $buildArgs = @($project, "-p:DirectoryBuildPropsPath=$cliSource/Directory.Build.props",
+        "-p:DirectoryBuildTargetsPath=$cliSource/Directory.Build.targets",
         "-p:SeaPowerDir=$GameDirectory", '-p:DeployToGame=false', '--nologo')
     if ($AnchorChainDll) { $buildArgs += "-p:AnchorChainDll=$AnchorChainDll" }
     Push-Location $Stage

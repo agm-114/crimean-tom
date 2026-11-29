@@ -14,7 +14,7 @@ The [Crimean Tom Workshop bundle](docs/crimean-tom/workshop-bundle.md) packages 
 | Deckpark | [Deckpark](src/Deckpark) | [Ground units on ships](docs/deckpark/README.md) |
 | Spacewar | [Spacewar](src/Spacewar) | [Satellites and orbits](docs/spacewar/README.md) |
 | UNREP | [UNREP](src/UNREP) | [Supplies tab](docs/unrep/README.md) |
-| Sea Power CLI | [Game bridge](src/SeaPower.GameBridge), [CLI](src/SeaPower.Cli) | [UI and simulator inspection](docs/seapower-cli/README.md) |
+| Sea Power CLI | [SEARATS/sp-cli](https://github.com/SEARATS/sp-cli) | [UI and simulator inspection](https://github.com/SEARATS/sp-cli#commands) |
 | Loading Profiler | [Profiler](src/SeaPower.LoadingProfiler), [bootstrap](src/SeaPower.LoadingProfiler.Bootstrap) | [Startup and scenario timings](docs/loading-profiler/README.md) |
 | Quickload | [Quickload](src/Quickload) | [Early main menu and startup loading](docs/quickload/README.md) |
 
@@ -36,7 +36,20 @@ git submodule update --init --recursive
 See the [library guide](external/sp-controls/README.md) for standalone builds,
 source packages, runtime dependencies, and the original commit map.
 
+## Sea Power internals
+
+[SEARATS/sp-internals](https://github.com/SEARATS/sp-internals) is pinned at
+`external/sp-internals`. It generates C# bindings for Sea Power, Noesis and
+related managed assemblies from a local game installation. See the
+[build and usage guide](external/sp-internals/README.md).
+
+Game projects that set `UseSeaPowerInternals` embed the generated bindings in
+their own DLL. Controls & Settings uses its own pin of the same submodule.
+Initialize submodules recursively before building either repository.
+
 ## Build and deploy
+
+The [Sea Power INI editor tools](tools/sp-ini) submodule provides the VS Code extension, standalone language server and PSPad checker.
 
 The standalone [Nuclear Option scenario editor](docs/nuclear-option-editor/README.md) lives in `tools/` and has its own solution. Global substitutions update placed units, factory products and reserves, with separate source and output missions.
 
@@ -46,7 +59,10 @@ The projects use the repository's .NET 10 SDK. Mods target `netstandard2.1` for 
 dotnet build CrimeanTom.slnx -p:DeployToGame=false
 ```
 
-Shared compiler settings and installation defaults live in `src/Directory.Build.props`. The solution includes all 13 projects.
+Shared compiler settings and installation defaults for the mods live in
+`src/Directory.Build.props`. The solution builds the CLI and Game Bridge from
+the pinned `external/sp-cli` submodule. OODA builds its shared player tools
+from that same pin.
 
 The default paths expect the Steam installation of Sea Power and the Workshop installation of AnchorChain. Override the `SeaPowerDir` or `AnchorChainDll` MSBuild properties if needed.
 

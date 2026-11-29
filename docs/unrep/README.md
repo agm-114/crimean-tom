@@ -1,5 +1,15 @@
 # UNREP
 
+## 0.1.5 unreleased
+
+- The helicopter and compartment hooks use generated Sea Power bindings for fixed targets.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
+## 0.1.4 (2026-11-24)
+
+- Verified startup under Keel on Sea Power `0.9.3-261116` with both Euromod packs enabled.
+
 ## 0.1.3 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
@@ -14,8 +24,8 @@
 - Verification passed for the migrated Release solution build.
 - Requires Controls & Settings 0.2.2 or newer at runtime.
 
-Independent AnchorChain mod for Sea Power `0.9.1-261112`.
-Version 0.1.3 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
+Independent AnchorChain mod for Sea Power `0.9.3-261116`.
+Version 0.1.4 requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
 for its native controls and scripted settings page; existing settings files remain valid.
 Flight-deck traffic and zone APIs vary between game assemblies. UNREP uses them
 when present. Builds without them use landing-point claims and blocking links,

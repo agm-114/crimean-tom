@@ -1,5 +1,22 @@
 # Crimean Tom
 
+## 0.3.5 unreleased
+
+- Campaign offer selection, completion rewards and Task Force Builder hooks use generated Sea Power bindings.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
+## 0.3.4 unreleased
+
+- Targets Sea Power `0.9.3-261116`. Fixes a startup failure when the campaign
+  mission generator has overloads for missions with and without assigned groups.
+- Removes the old submarine contact patch. The game now checks task-force
+  relationships itself.
+- The roster now includes numbered squadrons that inherit their nation's
+  settings from `[Default]`. Checked the three affected stock aircraft and
+  a roster with an explicit squadron override.
+- Verified that Keel starts Operations with both Euromod packs enabled.
+
 ## 0.3.2 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
@@ -56,7 +73,7 @@ Shared compiler settings and game installation defaults live in
 `src/Directory.Build.props`. The campaign project derives its source assets from
 `CampaignContentDirectory`; deployment paths remain separate. When changing the
 release version, update both the project `Version` and `Plugin.cs`'s `ACPlugin`
-attribute, currently `0.3.0`.
+attribute, currently `0.3.5`.
 
 Unit metadata used in scenario generation retains repeated INI sections in order.
 A duplicate key replaces its earlier value within that section; lookups use the

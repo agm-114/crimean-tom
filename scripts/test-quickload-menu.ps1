@@ -1,9 +1,9 @@
 param(
-    [string]$Cli = (Join-Path $PSScriptRoot '../src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe')
+    [string]$Cli = (Join-Path $PSScriptRoot '../external/sp-cli/src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe')
 )
 
 $ErrorActionPreference = 'Stop'
-$boot = & $Cli launch --confirm --timeout 90 --require-pattern '\[Quickload\] Main menu visible' --format json | ConvertFrom-Json
+$boot = & $Cli launch --confirm --timeout 90 --require-pattern '\[Quickload\] Menu gates: ' --format json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw 'Quickload did not reach the main menu.' }
 $game = Get-Process -Id $boot.processIds[0]
 

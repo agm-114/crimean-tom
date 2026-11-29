@@ -5,6 +5,7 @@ using SeapowerUI;
 using SeapowerUI.ViewModels;
 using UnityEngine;
 using UIElement = Noesis.UIElement;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
@@ -12,7 +13,7 @@ namespace Quickload;
 internal static class CampaignPricing
 {
     internal const string WaitMessage = "Point-based campaigns will be available when Quickload finishes calculating point values.";
-    private static readonly Type rules = AccessTools.TypeByName("SeapowerUI.ViewModels.LinearCampaignTaskForceModeRules");
+    private static readonly Type rules = typeof(CampaignMenuViewModel).Assembly.GetType("SeapowerUI.ViewModels.LinearCampaignTaskForceModeRules", true)!;
     private static readonly Func<string, string> resolveCampaign = AccessTools.MethodDelegate<Func<string, string>>(
         AccessTools.Method(rules, "ResolveAuthoredCampaignPath"));
     private static readonly Func<IniHandler, TaskForceUnitAcquisitionRule> defaultRule =
@@ -20,14 +21,14 @@ internal static class CampaignPricing
     private delegate bool ParseRule(string value, out TaskForceUnitAcquisitionRule rule);
     private static readonly ParseRule parseRule = AccessTools.MethodDelegate<ParseRule>(AccessTools.Method(rules, "TryParseUnitAcquisitionRule"));
     private static readonly Action<CampaignMenuViewModel, string> changed =
-        AccessTools.MethodDelegate<Action<CampaignMenuViewModel, string>>(AccessTools.Method(typeof(CampaignMenuViewModel), "OnPropertyChanged"));
+        AccessTools.MethodDelegate<Action<CampaignMenuViewModel, string>>(GameInternals.SeapowerUI_ViewModels_CampaignMenuViewModel.Methods.OnPropertyChanged.Info);
     private static readonly Action<UIElement, string, string> showLoadError =
-        AccessTools.MethodDelegate<Action<UIElement, string, string>>(AccessTools.Method(typeof(CampaignMenuViewModel), "ShowCampaignLoadError"));
+        AccessTools.MethodDelegate<Action<UIElement, string, string>>(GameInternals.SeapowerUI_ViewModels_CampaignMenuViewModel.Methods.ShowCampaignLoadError.Info);
     private delegate bool ContinueSave(string lastSavePath, out string saveType, out string savePath);
     private static readonly ContinueSave continueSave =
-        AccessTools.MethodDelegate<ContinueSave>(AccessTools.Method(typeof(MainMenuViewModel), "TryGetContinueSave"));
+        AccessTools.MethodDelegate<ContinueSave>(GameInternals.SeapowerUI_ViewModels_MainMenuViewModel.Methods.TryGetContinueSave.Info);
     private static readonly Action<MainMenuViewModel, string> mainMenuChanged =
-        AccessTools.MethodDelegate<Action<MainMenuViewModel, string>>(AccessTools.Method(typeof(MainMenuViewModel), "NotifyPropertyChanged"));
+        AccessTools.MethodDelegate<Action<MainMenuViewModel, string>>(GameInternals.SeapowerUI_ViewModels_MainMenuViewModel.Methods.NotifyPropertyChanged.Info);
 
     private static bool SelectedCampaignNeedsPrices(CampaignMenuViewModel menu)
     {
@@ -91,7 +92,7 @@ internal static class CampaignPricing
     private static class SavedCampaign
     {
         private static MethodBase TargetMethod() =>
-            AccessTools.Method(AccessTools.TypeByName("SeaPower.LinearCampaign"), "LoadLinearCampaign");
+            AccessTools.Method(typeof(PointValueCache).Assembly.GetType("SeaPower.LinearCampaign", true)!, "LoadLinearCampaign");
 
         private static bool Prefix(string filePath)
         {

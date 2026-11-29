@@ -1,5 +1,26 @@
 # OODA
 
+## 0.1.6 unreleased
+
+- Uses the `SpCli.GameBridge` namespace from the updated sp-cli submodule.
+  Verified with the Crimean Tom Release solution build.
+
+## 0.1.5 unreleased
+
+- Builds its shared player readers and controls from the pinned [sp-cli submodule](https://github.com/SEARATS/sp-cli).
+  Initialize submodules recursively before building OODA.
+- Verified with the Crimean Tom Release solution build with deployment disabled.
+
+## 0.1.4 unreleased
+
+- The drill traffic generator caches a typed delegate for Sea Power’s waypoint reader.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
+## 0.1.3 unreleased
+
+- Verified startup under Keel on Sea Power `0.9.3-261116` with both Euromod packs enabled.
+
 ## 0.1.2 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.

@@ -1,13 +1,13 @@
 using AnchorChain;
 using HarmonyLib;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 using SeapowerUI.ViewModels;
 using UnityEngine;
 
 namespace OODA;
 
-[ACPlugin("crimean-tom.ooda", "OODA", "0.1.2")]
+[ACPlugin("crimean-tom.ooda", "OODA", "0.1.6")]
 [HarmonyPatch]
 public class Plugin : IAnchorChainMod
 {

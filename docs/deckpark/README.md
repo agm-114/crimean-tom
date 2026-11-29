@@ -1,5 +1,15 @@
 # Deckpark
 
+## 0.1.4 unreleased
+
+- The deck collision patch locates native unit checks through generated Sea Power bindings.
+- The mod embeds bindings generated from the pinned sp-internals submodule.
+  Verified by Release build and offline member resolution against Sea Power `0.9.3-261116`.
+
+## 0.1.3 unreleased
+
+- Verified startup under Keel on Sea Power `0.9.3-261116` with both Euromod packs enabled.
+
 ## 0.1.2 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
@@ -12,7 +22,7 @@
   before building this checkout.
 - Verification passed for the migrated Release solution build.
 
-Independent AnchorChain mod for Sea Power `0.8.2-23810+s366`.
+Independent AnchorChain mod for Sea Power `0.9.3-261116`.
 Deckpark creates native ground units in fixed positions on player-controlled
 surface ships. They follow the ship's translation, heading, pitch and roll while
 keeping native sensors, weapon systems, ammunition, targeting and damage.

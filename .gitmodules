@@ -13,3 +13,13 @@
 [submodule "external/sp-controls"]
 	path = external/sp-controls
 	url = https://github.com/SEARATS/sp-controls.git
+[submodule "tools/seapower-ini"]
+	path = tools/sp-ini
+	url = https://github.com/SEARATS/sp-ini.git
+	branch = main
+[submodule "external/sp-internals"]
+	path = external/sp-internals
+	url = https://github.com/SEARATS/sp-internals.git
+[submodule "external/sp-cli"]
+	path = external/sp-cli
+	url = https://github.com/SEARATS/sp-cli.git

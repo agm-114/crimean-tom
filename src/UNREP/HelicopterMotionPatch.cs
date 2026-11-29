@@ -1,6 +1,7 @@
 using System.Reflection.Emit;
 using HarmonyLib;
 using SeaPower;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace UNREP;
 
@@ -35,8 +36,8 @@ internal static class HelicopterMotionPatch
 
     private static IEnumerable<CodeInstruction> ReplaceControlRead(IEnumerable<CodeInstruction> instructions, string method, bool field)
     {
-        var getter = AccessTools.PropertyGetter(typeof(ObjectBase), nameof(ObjectBase.HasControl));
-        var control = AccessTools.Field(typeof(ObjectBase), nameof(ObjectBase._hasControl));
+        var getter = GameInternals.SeaPower_ObjectBase.Methods.get_HasControl.Info;
+        var control = GameInternals.SeaPower_ObjectBase.Fields._hasControl.Info;
         var replacement = AccessTools.Method(typeof(HelicopterMotionPatch), method);
         int matches = 0;
         foreach (var instruction in instructions)

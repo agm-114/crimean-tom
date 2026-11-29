@@ -1,5 +1,6 @@
 using HarmonyLib;
 using SeaPower;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Amphibs;
 
@@ -44,8 +45,8 @@ internal static class AmphibiousVariants
             unitData.Add((Folder, id), (nextId, metadata));
             unitIds.Add(nextId++, metadata);
         }
-        AccessTools.PropertySetter(typeof(UnitMetadataProvider), nameof(UnitMetadataProvider.UnitData)).Invoke(catalog, [unitData]);
-        AccessTools.PropertySetter(typeof(UnitMetadataProvider), nameof(UnitMetadataProvider.UnitIdMap)).Invoke(catalog, [unitIds]);
+        GameInternals.SeaPower_UnitMetadataProvider.Methods.set_UnitData.Info.Invoke(catalog, [unitData]);
+        GameInternals.SeaPower_UnitMetadataProvider.Methods.set_UnitIdMap.Info.Invoke(catalog, [unitIds]);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(Utils), nameof(Utils.openIniFile), [typeof(string), typeof(string), typeof(bool), typeof(bool)])]

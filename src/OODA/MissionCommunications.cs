@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 using SeaPower.RollingReplay;
 using SeapowerUI;
 

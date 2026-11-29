@@ -1,7 +1,8 @@
 using CrimeanTom.SeaPower;
-using HarmonyLib;
 using SeaPower;
+using SP.Internals;
 using UnityEngine;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace OODA;
 
@@ -9,8 +10,7 @@ internal static class DrillTraffic
 {
     private const int Seed = 4041;
     private static readonly Func<SceneCreator, string, List<WaypointData>> ReadWaypoints =
-        AccessTools.MethodDelegate<Func<SceneCreator, string, List<WaypointData>>>(
-            AccessTools.Method(typeof(SceneCreator), "ReadWpData"));
+        GameInternals.SeaPower_SceneCreator.Methods.ReadWpData.Info.Bind<Func<SceneCreator, string, List<WaypointData>>>();
 
     internal static IReadOnlyList<CivilianTrafficUnit> Write(IniHandler ini, GeoPosition center)
     {

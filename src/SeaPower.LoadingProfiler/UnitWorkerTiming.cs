@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace SeaPower.LoadingProfiler;
 
@@ -42,7 +43,7 @@ internal static class UnitWorkerTiming
 
     internal static void Install(Harmony harmony)
     {
-        harmony.Patch(AccessTools.Method(typeof(SimpleObjectParameters), "LoadSimpleParameters"),
+        harmony.Patch(GameInternals.SeaPower_SimpleObjectParameters.Methods.LoadSimpleParameters.Info,
             Hook(nameof(BeginUnit)), finalizer: Hook(nameof(EndUnit)));
         Add(typeof(SimpleObjectParameters), "LoadLoadouts", Work.Loadouts);
         Add(typeof(SimpleObjectParameters), "LoadAmmunitionIds", Work.Ammunition);

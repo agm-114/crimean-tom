@@ -4,13 +4,14 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using SeaPower;
+using GameInternals = SP.Internals.Generated.Seapower_Scripts;
 
 namespace Quickload;
 
 [HarmonyPatch]
 internal static class EncyclopediaSensors
 {
-    private static readonly Type manager = AccessTools.TypeByName("SeaPower.EncyclopedicDataManager");
+    private static readonly Type manager = EncyclopediaLoading.ManagerType;
     private static readonly MethodInfo getEntries = AccessTools.PropertyGetter(manager, "SensorMuseumEntries");
     private static readonly MethodInfo setup = AccessTools.Method(manager, "SetupSensorDisplayObject");
     private static readonly PropertyInfo[] radarStats = typeof(MuseumRadarEntry).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -27,7 +28,7 @@ internal static class EncyclopediaSensors
     private static IEnumerable<CodeInstruction> FilterSensorList(IEnumerable<CodeInstruction> code)
     {
         var instructions = code.ToList();
-        var enumerate = AccessTools.Method(typeof(IniHandler), nameof(IniHandler.getNamesOfAllSections));
+        var enumerate = GameInternals.SeaPower_IniHandler.Methods.getNamesOfAllSections.Info;
         var calls = instructions.Where(instruction => instruction.Calls(enumerate)).ToArray();
         if (calls.Length != 3) return instructions;
         calls[^1].opcode = OpCodes.Call;

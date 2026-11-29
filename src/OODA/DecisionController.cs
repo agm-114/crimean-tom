@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 
 namespace OODA;
 
