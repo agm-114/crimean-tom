@@ -14,7 +14,7 @@ The [Crimean Tom Workshop bundle](docs/crimean-tom/workshop-bundle.md) packages 
 | Deckpark | [Deckpark](src/Deckpark) | [Ground units on ships](docs/deckpark/README.md) |
 | Spacewar | [Spacewar](src/Spacewar) | [Satellites and orbits](docs/spacewar/README.md) |
 | UNREP | [UNREP](src/UNREP) | [Supplies tab](docs/unrep/README.md) |
-| Sea Power CLI | [Game bridge](src/SeaPower.GameBridge), [CLI](src/SeaPower.Cli) | [UI and simulator inspection](docs/seapower-cli/README.md) |
+| Sea Power CLI | [SEARATS/sp-cli](https://github.com/SEARATS/sp-cli) | [UI and simulator inspection](https://github.com/SEARATS/sp-cli#commands) |
 | Loading Profiler | [Profiler](src/SeaPower.LoadingProfiler), [bootstrap](src/SeaPower.LoadingProfiler.Bootstrap) | [Startup and scenario timings](docs/loading-profiler/README.md) |
 | Quickload | [Quickload](src/Quickload) | [Early main menu and startup loading](docs/quickload/README.md) |
 
@@ -59,7 +59,10 @@ The projects use the repository's .NET 10 SDK. Mods target `netstandard2.1` for 
 dotnet build CrimeanTom.slnx -p:DeployToGame=false
 ```
 
-Shared compiler settings and installation defaults live in `src/Directory.Build.props`. The solution includes all 13 projects.
+Shared compiler settings and installation defaults for the mods live in
+`src/Directory.Build.props`. The solution builds the CLI and Game Bridge from
+the pinned `external/sp-cli` submodule. OODA builds its shared player tools
+from that same pin.
 
 The default paths expect the Steam installation of Sea Power and the Workshop installation of AnchorChain. Override the `SeaPowerDir` or `AnchorChainDll` MSBuild properties if needed.
 

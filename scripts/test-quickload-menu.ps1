@@ -1,5 +1,5 @@
 param(
-    [string]$Cli = (Join-Path $PSScriptRoot '../src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe')
+    [string]$Cli = (Join-Path $PSScriptRoot '../external/sp-cli/src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe')
 )
 
 $ErrorActionPreference = 'Stop'

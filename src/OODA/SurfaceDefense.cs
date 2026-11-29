@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using CrimeanTom.SeaPower;
 using SeaPower;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 using SeapowerUI;
 
 namespace OODA;

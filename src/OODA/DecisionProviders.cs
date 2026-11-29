@@ -4,7 +4,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using SeaPower.GameBridge;
+using SpCli.GameBridge;
 
 namespace OODA;
 

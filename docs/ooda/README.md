@@ -1,5 +1,16 @@
 # OODA
 
+## 0.1.6 unreleased
+
+- Uses the `SpCli.GameBridge` namespace from the updated sp-cli submodule.
+  Verified with the Crimean Tom Release solution build.
+
+## 0.1.5 unreleased
+
+- Builds its shared player readers and controls from the pinned [sp-cli submodule](https://github.com/SEARATS/sp-cli).
+  Initialize submodules recursively before building OODA.
+- Verified with the Crimean Tom Release solution build with deployment disabled.
+
 ## 0.1.4 unreleased
 
 - The drill traffic generator caches a typed delegate for Sea Power’s waypoint reader.

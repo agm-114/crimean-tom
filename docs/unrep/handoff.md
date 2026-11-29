@@ -314,7 +314,7 @@ Run from the repository root. Prefer the CLI over computer use.
 ```powershell
 # Compile without touching the running installation.
 dotnet build src/UNREP/UNREP.csproj -p:DeployToGame=false
-$cli = './src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'
+$cli = './external/sp-cli/src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'
 & $cli game-status
 & $cli menu
 & $cli status

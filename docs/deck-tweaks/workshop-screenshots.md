@@ -38,6 +38,6 @@ and the Game Bridge, and set **Flight Deck Timings** to **Realistic**.
 Crop the original PNGs before resizing. Export each crop at 200% as a PNG and
 keep the files outside the packaged mod. Reuse the filenames to replace the
 existing gallery images. For Deck Tweaks alone, pass the gallery directory as
-`--preview-dir` to [`seapower-cli workshop-update`](../seapower-cli/README.md#updating-an-existing-workshop-mod).
+   `--preview-dir` to [`seapower-cli workshop-update`](https://github.com/SEARATS/sp-cli#updating-an-existing-workshop-mod).
 For a bundle release, pass it as `-DeckTweaksPreviews` to the
 [Crimean Tom release script](../crimean-tom/workshop-bundle.md).

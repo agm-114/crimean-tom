@@ -20,3 +20,6 @@
 [submodule "external/sp-internals"]
 	path = external/sp-internals
 	url = https://github.com/SEARATS/sp-internals.git
+[submodule "external/sp-cli"]
+	path = external/sp-cli
+	url = https://github.com/SEARATS/sp-cli.git

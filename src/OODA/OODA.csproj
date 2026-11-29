@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.1.4</Version>
+    <Version>0.1.6</Version>
     <UseSeaPowerInternals>true</UseSeaPowerInternals>
     <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\OODA</PluginDeployDirectory>
     <CampaignScenarios>../CrimeanTom.SeaPower/Scenarios</CampaignScenarios>
+    <PlayerBridgeSources>../../external/sp-cli/src/SeaPower.GameBridge</PlayerBridgeSources>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="0Harmony" HintPath="$(SeaPowerDir)\BepInEx\core\0Harmony.dll" Private="false" />
@@ -26,9 +27,9 @@
                       ../CrimeanTom.SeaPower/EnumerableExtensions.cs;../CrimeanTom.SeaPower/IsExternalInit.cs"
              Link="Scenario generation/%(Filename)%(Extension)" />
     <Scenarios Include="missions\*.ini" />
-    <Compile Include="../SeaPower.GameBridge/PlayerPicture.cs;../SeaPower.GameBridge/PlayerBriefing.cs;../SeaPower.GameBridge/PlayerOrders.cs;../SeaPower.GameBridge/PlayerTime.cs;
-                      ../SeaPower.GameBridge/PlayerDoctrine.cs;../SeaPower.GameBridge/PlayerChart.cs;../SeaPower.GameBridge/PlayerCombat.cs;../SeaPower.GameBridge/PlayerFlightDeck.cs;
-                      ../SeaPower.GameBridge/PlayerFlightDeck.AirOperations.cs;../SeaPower.GameBridge/PlayerFlightDeck.AttackProgress.cs"
+    <Compile Include="$(PlayerBridgeSources)/PlayerPicture.cs;$(PlayerBridgeSources)/PlayerBriefing.cs;$(PlayerBridgeSources)/PlayerOrders.cs;$(PlayerBridgeSources)/PlayerTime.cs;
+                      $(PlayerBridgeSources)/PlayerDoctrine.cs;$(PlayerBridgeSources)/PlayerChart.cs;$(PlayerBridgeSources)/PlayerCombat.cs;$(PlayerBridgeSources)/PlayerFlightDeck.cs;
+                      $(PlayerBridgeSources)/PlayerFlightDeck.AirOperations.cs;$(PlayerBridgeSources)/PlayerFlightDeck.AttackProgress.cs"
              Link="Player view/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../docs/ooda/prompts/*.md" Exclude="../../docs/ooda/prompts/README.md"
                       LogicalName="OODA.Prompts.%(Filename)%(Extension)" />
