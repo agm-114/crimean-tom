@@ -23,10 +23,13 @@ internal static class RecoveryParking
         public bool Waiting { get; set; }
         public bool CheckExit { get; } = checkExit;
         public double NextExitCheck { get; set; }
+        internal Vector3[] NativeRoute = [];
+        internal Vector3 Start;
     }
 
     internal class Stand(string name, Vector3 position, ParkingSlot? slot, float[] headings, List<Vector3> via, TaxiPath connection, List<DeckClearance.Edge> edges, List<FlightDeckPoint> runway, HashSet<string> allowedAircraft)
     {
+        internal RecoveryPoint Recovery => (RecoveryPoint)connection._from;
         public Elevator Lift => (Elevator)connection._to;
         public Vector3 Junction => connection._waypoints[^1];
         private LaunchTask? staged;
@@ -38,6 +41,8 @@ internal static class RecoveryParking
         internal IEnumerable<float> Headings => headings.Length == 0 ? [0f] : headings;
         internal ParkingCenterline? Centerline;
         internal ElevatorParkingBus? ElevatorBus;
+        internal bool TowOnLiftRoute;
+        internal bool Closed;
         internal string Zone = "";
         internal int Number;
         internal Dictionary<string, List<StandExit>> Exits = new(StringComparer.OrdinalIgnoreCase);
@@ -70,17 +75,62 @@ internal static class RecoveryParking
         {
             if (staged == task) (staged, Owner) = (null, null);
         }
+        internal bool CanReplace(LaunchTask incoming)
+        {
+            if (Owner == null || Closed || !Accepts(incoming.VehicleType._fileName, incoming.Vehicle is Helicopter)) return false;
+            return DeckClearance.AfterVacating(Lift._flightDeck, Owner,
+                () => Headings.Any(yaw => Fits(Recovery, incoming.Vehicle, yaw, out _, Lift)));
+        }
         public bool TryPlacement(RecoveryPoint point, ObjectBase obj, out float yaw, out Vector3 origin, FlightDeckPoint? source = null)
         {
             yaw = point._rotation;
             origin = Position;
             if (!Accepts(obj._obp._objectIniName, obj is Helicopter)) return false;
-            if (!Available || runway.Any(p => p.IsBusy || p.IsOccupied || (p is LaunchPoint launch && Lift._flightDeck.FlightDeckTasks.Any(t => t is LaunchTask && t._launchPoint == launch)))) return false;
+            if (Closed || !Available || runway.Any(p => p.IsBusy || p.IsOccupied || (p is LaunchPoint launch && Lift._flightDeck.FlightDeckTasks.Any(t => t is LaunchTask && t._launchPoint == launch)))) return false;
             if (headings.Length == 0) return Fits(point, obj, yaw, out origin, source ?? point);
             foreach (var candidate in headings)
                 if (Fits(point, obj, candidate, out origin, source ?? point)) { yaw = candidate; return true; }
             return false;
         }
+        internal (List<Vector3> Points, List<float> Yaws)? PlanTow(ObjectBase obj, Vector3 start, Vector3 target, float yaw, float parked)
+        {
+            if (!TowOnLiftRoute || ElevatorBus == null) return null;
+            // Follow the bends while clear of the neighbours, then crab into the stand at its parking heading.
+            foreach (float offset in new[] { 0f, .5f, 1f })
+            {
+                var knots = ElevatorBus.Route(start, target, tow: true, rowOffset: offset);
+                foreach (float fraction in new[] { 0.65f, 0.35f, 0f })
+                {
+                    List<Vector3> points = [];
+                    List<float> yaws = [];
+                    var from = start;
+                    float length = 0;
+                    foreach (var end in knots) { length += Vector3.Distance(from, end); from = end; }
+                    from = start;
+                    float travelled = 0;
+                    foreach (var end in knots)
+                    {
+                        float leg = Vector3.Distance(from, end);
+                        int samples = Mathf.Max(1, Mathf.CeilToInt(leg * DeckClearance.MetersPerUnit / 1.5f));
+                        float tangent = Mathf.Atan2(end.x - from.x, end.z - from.z) * Mathf.Rad2Deg;
+                        if (Mathf.Abs(Mathf.DeltaAngle(parked, tangent)) > 90) tangent += 180;
+                        for (int i = 1; i <= samples; i++)
+                        {
+                            float t = (float)i / samples;
+                            float progress = (travelled + leg * t) / Mathf.Max(length, .0001f);
+                            float follow = fraction > 0 ? Mathf.Clamp01((fraction - progress) / .25f) : 0;
+                            points.Add(Vector3.Lerp(from, end, t));
+                            yaws.Add(Mathf.LerpAngle(parked, tangent, follow));
+                        }
+                        travelled += leg;
+                        from = end;
+                    }
+                    if (DeckClearance.RouteClear(Lift._flightDeck, obj, start, yaw, points, towHeading: parked, towLegs: yaws, groundPivot: true)) return (points, yaws);
+                }
+            }
+            return null;
+        }
+
         private bool Fits(RecoveryPoint point, ObjectBase obj, float yaw, out Vector3 origin, FlightDeckPoint source)
         {
             if (!DeckClearance.FitsStand(point, obj, Position, yaw, edges, slot, out origin)) return false;
@@ -88,11 +138,18 @@ internal static class RecoveryParking
             {
                 var start = source is Elevator && obj is Helicopter ? source._positionForHelicopter : source._position;
                 if (source is Elevator && ElevatorBus != null) start.y = origin.y;
-                var route = source is Elevator && ElevatorBus != null ? ElevatorBus.Route(start,origin) : line.Route(start, origin);
-                if (!DeckClearance.RouteClear(point._flightDeck, obj, start, source is Elevator lift ? lift._spawnRotation : point._rotation, route)) return false;
+                var route = source is Elevator && ElevatorBus != null ? ElevatorBus.Route(start, origin, tow: TowOnLiftRoute) : line.Route(start, origin);
+                float heading = source is Elevator lift ? lift._spawnRotation : point._rotation;
+                if (source is Elevator && TowOnLiftRoute)
+                {
+                    var pivot = obj._obp._onGroundPivot;
+                    var target = origin + Quaternion.Euler(0, yaw, 0) * new Vector3(pivot.x, 0, pivot.z);
+                    if (PlanTow(obj, start, target, heading, yaw) == null) return false;
+                }
+                else if (!DeckClearance.RouteClear(point._flightDeck, obj, start, heading, route)) return false;
             }
             foreach (var other in deckStands.GetOrCreateValue(point._flightDeck))
-                if (!other.Available && DeckClearance.SpotsOverlap(point, obj, origin, yaw, other.Owner!, other.ReservedOrigin, other.Heading)) return false;
+                if (other != this && !other.Available && DeckClearance.SpotsOverlap(point, obj, origin, yaw, other.Owner!, other.ReservedOrigin, other.Heading)) return false;
             return true;
         }
         public bool Available => Owner == null || Owner.IsDestroyed || (staged == null
@@ -101,11 +158,35 @@ internal static class RecoveryParking
                 !Lift._flightDeck._flightDeckTasksToAdd.Contains(staged)));
     }
 
+    internal static IEnumerable<(string Name, List<Vector3> Points)> OpenArrivals(FlightDeckTask task)
+    {
+        var lift = task._elevator;
+        if (lift == null || DeckAccess.Closed(lift)) yield break;
+        var launch = task as LaunchTask;
+        if (launch != null && (!LaunchStaging.Held(launch) || LaunchStaging.AtDestination(launch))) yield break;
+        var recovery = task._recoveryPoint;
+        FlightDeckPoint? source = launch != null ? lift : recovery;
+        if (source == null || DeckAccess.Closed(source)) yield break;
+        foreach (var stand in Stands(task._flightDeck))
+        {
+            if (stand.Lift != lift || stand.Centerline == null || launch == null &&
+                (recovery == null || !stands.TryGetValue(recovery, out var connected) || !connected.Contains(stand))) continue;
+            if (!stand.TryPlacement(recovery ?? stand.Recovery, task.Vehicle, out var yaw, out var origin, source)) continue;
+            var start = source is Elevator && task.Vehicle is Helicopter ? source._positionForHelicopter : source._position;
+            start.y = origin.y;
+            var path = source is Elevator && stand.ElevatorBus != null
+                ? stand.ElevatorBus.Route(start, origin, tow: stand.TowOnLiftRoute)
+                : stand.Centerline.Route(start, origin);
+            yield return ($"{source._sectionName} → {stand.Name}", [start, .. path]);
+        }
+    }
+
+    internal static bool OnParkingDetour(ClearRunway taxi) => stops.TryGetValue(taxi, out _);
     internal static bool Enabled(FlightDeck deck) => deckStands.TryGetValue(deck, out _);
     internal static IReadOnlyList<Stand> Stands(FlightDeck deck) => deckStands.TryGetValue(deck, out var slots) ? slots : [];
     internal static bool IsParked(FlightDeck deck, ObjectBase obj) => Stands(deck).Any(s => s.Owner == obj && s.OnStand);
     internal static bool HasSpace(Elevator lift, VehicleTypeOnBoard type) =>
-        deckStands.TryGetValue(lift._flightDeck, out var slots) && slots.Any(s => s.Lift == lift && s.Available &&
+        deckStands.TryGetValue(lift._flightDeck, out var slots) && slots.Any(s => s.Lift == lift && !s.Closed && s.Available &&
             s.Accepts(type._fileName, type._type == VehicleType.Helicopter));
     internal static Stand? ReserveLaunch(LaunchTask task, string? name)
     {
@@ -297,7 +378,8 @@ internal static class RecoveryParking
         }
         var allowedAircraft = new HashSet<string>(ini.readValue(section, "ParkingAllowedAircraft", "", performLogging: false)
             .Split(',').Select(s => s.Trim()).Where(s => s.Length > 0), StringComparer.OrdinalIgnoreCase);
-        var stand = new Stand(label, position, slot, headings, via, paths[0], edges, runway, allowedAircraft) { Zone = section, Centerline = centerline, ElevatorBus = elevatorBus };
+        var stand = new Stand(label, position, slot, headings, via, paths[0], edges, runway, allowedAircraft) { Zone = section, Centerline = centerline, ElevatorBus = elevatorBus,
+            TowOnLiftRoute = ini.readValue(section, "TowFromElevator", false, performLogging: false) };
         if (key.StartsWith("ParkingSpot")) int.TryParse(key["ParkingSpot".Length..], out stand.Number);
         foreach (var launch in deck._launchPoints)
         foreach (float yaw in stand.Headings)
@@ -360,7 +442,8 @@ internal static class RecoveryParking
 
     private static bool IsBlockedForArrival(RecoveryPoint point, ObjectBase aircraft)
     {
-        if (RunwayReserved(point) || DeckClearance.BlocksLanding(point, aircraft)) return true;
+        if (DeckAccess.Closed(point) || point._elevators.Count > 0 && point._elevators.All(DeckAccess.Closed) ||
+            RunwayReserved(point) || DeckClearance.BlocksLanding(point, aircraft)) return true;
         if (point._elevators.Count != 1 ||
             !stands.TryGetValue(point, out var connected)) return point.IsBlockedByPoint;
 
@@ -406,23 +489,28 @@ internal static class RecoveryParking
         // Use the same authored access lane on the return to the lift staging waypoint.
         var last = taxi._waypoints.Count - 1;
         stops.Remove(taxi);
+        var nativeRoute = taxi._waypoints.ToArray();
+        Stop stop;
         if (stand.Centerline is { } line)
         {
             // Return to the native elevator handoff so the lift state can take over.
             var exit = stand.ElevatorBus?.Route(taxi._waypoints[last], stand.TaxiTarget, returning: true)
                 ?? line.Route(stand.TaxiTarget, taxi._waypoints[last]);
-            stops.Add(taxi, new Stop([.. exit], taxi._motionController.CommandVelocity, stand.ParkingHeading, checkExit: true));
+            stop = new([.. exit], taxi._motionController.CommandVelocity, stand.ParkingHeading, checkExit: true);
             taxi._waypoints.Clear();
             taxi._waypoints.AddRange(line.Route(taxi._flightDeckTask._recoveryPoint._position, stand.TaxiTarget));
         }
         else
         {
-            stops.Add(taxi, new Stop([.. stand.Via.AsEnumerable().Reverse(), taxi._waypoints[last]], taxi._motionController.CommandVelocity, stand.ParkingHeading));
+            stop = new([.. stand.Via.AsEnumerable().Reverse(), taxi._waypoints[last]], taxi._motionController.CommandVelocity, stand.ParkingHeading);
             taxi._waypoints.RemoveAt(last);
             taxi._waypoints.AddRange(stand.Via);
             taxi._waypoints.Add(stand.TaxiTarget);
         }
         if (taxi._waypoints.Count == 0) taxi._waypoints.Add(stand.TaxiTarget);
+        stops.Add(taxi, stop);
+        stop.NativeRoute = nativeRoute;
+        stop.Start = taxi._airVehicle.transform.localPosition;
         taxi._motionController.CommandPosition = taxi._waypoints[0];
         Debug.Log($"[Deck Tweaks] {taxi._airVehicle.name} taxiing to recovery parking {stand.Name} for {lift._sectionName}.");
     }
@@ -431,18 +519,36 @@ internal static class RecoveryParking
     private static bool WaitForElevator(ClearRunway __instance)
     {
         var taxi = __instance;
-        if (!stops.TryGetValue(taxi, out var stop) || !stop.Waiting) return true;
-        if (stop.Heading is float heading && Mathf.Abs(Mathf.DeltaAngle(taxi._airVehicle.transform.localEulerAngles.y, heading)) >= 0.5f) return false;
+        if (!stops.TryGetValue(taxi, out var stop)) return true;
         var lift = taxi._flightDeckTask._elevator;
+        if (!stop.Waiting)
+        {
+            // The lift can clear while the next arrival is still waiting to enter its parking detour.
+            if (lift._incomingObjects.FirstOrDefault(a => a != null && !a.IsDestroyed) == taxi._airVehicle &&
+                (!lift.IsOccupied || lift.OccupyingObject == taxi._airVehicle) &&
+                (taxi._airVehicle.transform.localPosition - stop.Start).sqrMagnitude < 0.000025f &&
+                GameTime.simulationTime >= stop.NextExitCheck)
+            {
+                stop.NextExitCheck = GameTime.simulationTime + 1;
+                if (DeckClearance.Driveable(taxi, stop.NativeRoute))
+                {
+                    DeckClearance.ClearPassage(lift._flightDeck, taxi);
+                    taxi._waypoints.Clear();
+                    taxi._waypoints.AddRange(stop.NativeRoute);
+                    taxi._motionController.CommandPosition = taxi._waypoints[0];
+                    stops.Remove(taxi);
+                }
+            }
+            return true;
+        }
+        if (stop.Heading is float heading && Mathf.Abs(Mathf.DeltaAngle(taxi._airVehicle.transform.localEulerAngles.y, heading)) >= 0.5f) return false;
         if (lift._incomingObjects.FirstOrDefault(v => v != null && !v.IsDestroyed) != taxi._airVehicle) return false;
         if (lift.IsOccupied && lift.OccupyingObject != taxi._airVehicle) return false;
         if (stop.CheckExit)
         {
             if (GameTime.simulationTime < stop.NextExitCheck) return false;
             stop.NextExitCheck = GameTime.simulationTime + 1;
-            var aircraft = taxi._airVehicle;
-            if (!DeckClearance.RouteClear(taxi._flightDeckTask._flightDeck, aircraft, aircraft.transform.localPosition,
-                    aircraft.transform.localEulerAngles.y, stop.ExitRoute)) return false;
+            if (!DeckClearance.Driveable(taxi, stop.ExitRoute)) return false;
         }
         taxi._waypoints.Clear();
         taxi._waypoints.AddRange(stop.ExitRoute);

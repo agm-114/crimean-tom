@@ -79,6 +79,21 @@ internal static class LoadoutColumn
         var columns = view.Columns.ToArray();
         view.Columns.Clear();
         foreach (var column in columns) view.Columns.Add(column);
+        void SizeColumns()
+        {
+            // The native grid sizes to the longest Info string. Reserve the order picker first.
+            float width = list.ActualWidth - 22;
+            if (width < 1) return;
+            float actionsWidth = Math.Clamp(width * .22f, 128f, 220f);
+            float body = Math.Max(0, width - actionsWidth);
+            columns[0].Width = body * .20f;
+            columns[1].Width = body * .09f;
+            columns[2].Width = body * .19f;
+            info.Width = body * .52f;
+            actions.Width = actionsWidth;
+        }
+        SizeColumns();
+        list.SizeChanged += (_, _) => SizeColumns();
     }
 
     private static void OnPickerLoaded(object sender, RoutedEventArgs args)
@@ -414,13 +429,19 @@ internal static class LoadoutColumn
         {
             string text = task?.FlightDeckTaskLabel ?? "";
             var group = task == null ? [] : LaunchStaging.Group(task);
-            var leader = group.OfType<LaunchTask>().FirstOrDefault();
+            var leader = group.FirstOrDefault(t => t is LaunchTask or ReturnTask or RecoveryTask);
             if (container != null) container.Visibility = leader != null && task != leader ? Visibility.Collapsed : Visibility.Visible;
             if (leader != null && task == leader)
             {
-                int total = group.Sum(t => t is PendingLaunchTask p ? p.LaunchCount : 1);
-                int arrived = group.OfType<LaunchTask>().Count(LaunchStaging.AtDestination);
-                label.Text = total == arrived ? $"{total}x On flight deck" : $"{total}x Staging ({arrived}/{total} in position)";
+                static string Activity(FlightDeckTask member) => member switch
+                {
+                    LaunchTask l when LaunchStaging.Held(l) => LaunchStaging.AtDestination(l) ? "In position" :
+                        LaunchStaging.OnLift(l) ? "On elevator" : "Staging",
+                    PendingLaunchTask p when LaunchStaging.Order(p) == DeckOrder.FlightDeck => "Staging",
+                    _ => System.Text.RegularExpressions.Regex.Replace(member.FlightDeckTaskLabel ?? "", @"^\d+x\s+", "")
+                };
+                label.Text = string.Join("\n", group.GroupBy(Activity).Select(g =>
+                    $"{g.Sum(t => t is PendingLaunchTask p ? p.LaunchCount : 1)}x {g.Key}"));
                 return;
             }
             count.Text = $"{row?.Count}x";

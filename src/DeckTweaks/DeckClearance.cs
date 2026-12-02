@@ -7,14 +7,25 @@ using UnityEngine;
 namespace DeckTweaks;
 
 [HarmonyPatch]
-internal class DeckClearance(IniHandler carrier, bool checkTraffic)
+internal partial class DeckClearance(IniHandler carrier, bool checkTraffic)
 {
     internal const float MetersPerUnit = 67.200066f;
     private static readonly ConditionalWeakTable<FlightDeck, DeckClearance> decks = new();
     private readonly ConditionalWeakTable<ObjectBase, Envelope> profiles = new();
     private readonly ConditionalWeakTable<ObjectBase, Envelope> parkingProfiles = new();
+    private readonly ConditionalWeakTable<ObjectBase, Dictionary<float, Envelope>> edgeProfiles = new();
     private readonly Dictionary<TaxiPoint, Taxi> claims = [];
     private readonly Dictionary<Taxi, float> stopped = [];
+    private ObjectBase? vacating;
+    internal static string? Blocker(FlightDeck deck) => decks.TryGetValue(deck, out var rules) ? rules.obstruction : null;
+    internal static bool AfterVacating(FlightDeck deck, ObjectBase occupant, Func<bool> check)
+    {
+        if (!decks.TryGetValue(deck, out var rules)) return false;
+        var previous = rules.vacating;
+        rules.vacating = occupant;
+        try { return check(); }
+        finally { rules.vacating = previous; }
+    }
     private bool CheckTraffic { get; } = checkTraffic;
 
     [HarmonyPostfix, HarmonyPatch(typeof(FlightDeck), nameof(FlightDeck.LoadFromInI))]
@@ -46,6 +57,7 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
     private class Envelope(Vector4 sides)
     {
         public Vector4 Sides { get; } = sides;
+        public float RotorRadius { get; set; }
         public bool Valid => Sides.x + Sides.y > 0 && Sides.z + Sides.w > 0;
     }
 
@@ -58,61 +70,36 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
         aircraft._obp._codeAnimations.TryGetValue("Wings_Fold", out var fold) &&
         fold._sequences.Any(s => RotorPart(s._sequenceName) || RotorPart(s._animObject?.name));
 
+    private static bool RotorsStowed(FlightDeck deck, ObjectBase aircraft) =>
+        RecoveryParking.IsParked(deck, aircraft) && LaunchStaging.FoldCompleted(aircraft);
+
     internal static Vector4 ParkingSize(FlightDeck deck, ObjectBase aircraft) => decks.TryGetValue(deck, out var rules)
         ? rules.ParkingProfile(aircraft).Sides : Vector4.zero;
 
     internal static Vector4 DisplaySize(FlightDeck deck, ObjectBase aircraft) => decks.TryGetValue(deck, out var rules)
-        ? (RecoveryParking.IsParked(deck, aircraft) ? rules.ParkingProfile(aircraft) : rules.profiles.GetValue(aircraft, rules.Measure)).Sides
+        ? (RotorsStowed(deck, aircraft) ? rules.ParkingProfile(aircraft) : rules.profiles.GetValue(aircraft, rules.Measure)).Sides
         : Vector4.zero;
 
-    internal static bool ExitClear(LaunchTask task, StandExit path) =>
-        RouteClear(task._flightDeck, task.Vehicle, task._flightDeck._baseObject.transform.InverseTransformPoint(task.Vehicle.transform.position),
-            Heading(task._flightDeck, task.Vehicle), path.Points, path.Reverse);
+    internal static bool ExitClear(LaunchTask task, StandExit path, LaunchPoint target)
+    {
+        var aircraft = task.Vehicle;
+        var deck = task._flightDeck;
+        var pivot = deck._baseObject.transform.InverseTransformPoint(aircraft.transform.TransformPoint(aircraft._obp._onGroundPivot));
+        return RouteClear(deck, aircraft, pivot, Heading(deck, aircraft), path.Points, path.Reverse,
+            finalHeading: target._rotation, groundPivot: true);
+    }
 
     internal static bool RouteClear(FlightDeck deck, ObjectBase aircraft, Vector3 start, float yaw,
-        IReadOnlyList<Vector3> points, IReadOnlyList<bool>? reverse = null)
+        IReadOnlyList<Vector3> points, IReadOnlyList<bool>? reverse = null, float? towHeading = null, float? finalHeading = null, IReadOnlyList<float>? towLegs = null, bool groundPivot = false, bool backwards = false)
     {
         if (!decks.TryGetValue(deck, out var rules)) return false;
         var profile = rules.profiles.GetValue(aircraft, rules.Measure);
         if (!profile.Valid) return true;
-        var sides = profile.Sides;
-        for (int i = 0; i < points.Count; i++)
-        {
-            var end = points[i];
-            var delta = end - start;
-            if (delta.x * delta.x + delta.z * delta.z < 0.000001f) continue;
-            float next = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg + (reverse?[i] == true ? 180 : 0);
-            float turn = Mathf.Abs(Mathf.DeltaAngle(yaw, next));
-            // One oriented box covers the whole level leg. Inflate for any change of heading.
-            if (delta.y == 0f && delta.magnitude * MetersPerUnit > 1f)
-            {
-                var farCorner = new Vector2(Mathf.Max(Mathf.Abs(sides.x), Mathf.Abs(sides.y)),
-                    Mathf.Max(Mathf.Abs(sides.z), Mathf.Abs(sides.w)));
-                float margin = 2f * farCorner.magnitude * Mathf.Sin(turn * Mathf.Deg2Rad / 2f);
-                var swept = sides + Vector4.one * margin;
-                swept.x += delta.magnitude / 2f;
-                swept.y += delta.magnitude / 2f;
-                var midpoint = (start + end) / 2f;
-                if (!rules.BlockedByTraffic(deck, aircraft, midpoint.y, new Rectangle(midpoint, next, swept)))
-                {
-                    (start, yaw) = (end, next);
-                    continue;
-                }
-                if (turn == 0f) return false;
-            }
-            int samples = Math.Max(1, Mathf.CeilToInt(Math.Max(delta.magnitude * MetersPerUnit, turn / 5)));
-            for (int j = 0; j <= samples; j++)
-            {
-                float t = (float)j / samples;
-                var pose = Vector3.Lerp(start, end, t);
-                if (rules.BlockedByTraffic(deck, aircraft, pose.y, new Rectangle(pose, Mathf.LerpAngle(yaw, next, t), sides))) return false;
-            }
-            (start, yaw) = (end, next);
-        }
-        return true;
+        var sides = groundPivot ? AtGroundPivot(aircraft, profile.Sides) : profile.Sides;
+        return rules.PassageClear(deck, aircraft, Sweep(start, yaw, points, sides, reverse, backwards: backwards, finalHeading: finalHeading, towHeading: towHeading, towLegs: towLegs, sampleLegs: aircraft is Helicopter));
     }
 
-    private Envelope Measure(ObjectBase aircraft, bool parking)
+    private Envelope Measure(ObjectBase aircraft, bool parking, float ceiling = float.PositiveInfinity)
     {
         var obp = aircraft._obp;
         var ini = Utils.openIniFile("/" + obp._objectIniFolder, "/" + obp._objectIniName + ".ini", logErrors: false);
@@ -120,6 +107,7 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
         bool folded = parking && FoldsRotors(aircraft);
         var sides = Read(carrier, model, "Footprint") ?? Read(ini, "DeckClearance", "Footprint");
         var source = "INI";
+        float rotorRadius = 0;
         if (sides == null)
         {
             var bounds = new Bounds();
@@ -129,7 +117,8 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
                 if (group == null) continue;
                 foreach (var collider in group.GetComponentsInChildren<Collider>(true))
                 {
-                    if (folded && (RotorPart(collider.name) || (collider is MeshCollider mc && RotorPart(mc.sharedMesh?.name)))) continue;
+                    string part = collider.name + " " + (collider as MeshCollider)?.sharedMesh?.name;
+                    if ((folded || !float.IsInfinity(ceiling) && part.IndexOf("tail", StringComparison.OrdinalIgnoreCase) < 0) && RotorPart(part)) continue;
                     Bounds local;
                     switch (collider)
                     {
@@ -144,13 +133,17 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
                         default: continue;
                     }
                     var transform = aircraft.transform.worldToLocalMatrix * collider.transform.localToWorldMatrix;
+                    var colliderBounds = new Bounds();
                     for (var i = 0; i < 8; i++)
                     {
                         var corner = transform.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? local.min.x : local.max.x,
                             (i & 2) == 0 ? local.min.y : local.max.y, (i & 4) == 0 ? local.min.z : local.max.z));
-                        if (hasBounds) bounds.Encapsulate(corner);
-                        else { bounds = new Bounds(corner, Vector3.zero); hasBounds = true; }
+                        if (i == 0) colliderBounds = new Bounds(corner, Vector3.zero);
+                        else colliderBounds.Encapsulate(corner);
                     }
+                    if (colliderBounds.min.y - obp._onGroundPivot.y > ceiling) continue;
+                    if (hasBounds) bounds.Encapsulate(colliderBounds);
+                    else { bounds = colliderBounds; hasBounds = true; }
                 }
             }
             var measured = new Vector4(bounds.max.z, -bounds.min.z, -bounds.min.x, bounds.max.x) * MetersPerUnit;
@@ -165,9 +158,10 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
                 sides = Read(carrier, model, "FallbackFootprint") ?? Read(carrier, "DeckClearance", "FallbackFootprint");
                 source = "fallback";
             }
-            if (!folded && radius > 0 && !float.IsInfinity(radius))
+            if (!folded && radius > 0 && !float.IsInfinity(radius) && (float.IsInfinity(ceiling) || RotorBelow(aircraft, ini!, ceiling)))
             {
-                sides = Vector4.Max(sides ?? Vector4.zero, Vector4.one * radius);
+                if (float.IsInfinity(ceiling)) sides = Vector4.Max(sides ?? Vector4.zero, Vector4.one * radius);
+                rotorRadius = radius;
                 source += " + rotor";
             }
         }
@@ -175,7 +169,25 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
         Debug.Log($"[Deck Tweaks] {obp._objectIniName} deck clearance ({source}): {sides} m, buffer {buffer} m.");
         var footprint = sides.GetValueOrDefault();
         return new Envelope(footprint.x + footprint.y > 0 && footprint.z + footprint.w > 0
-            ? (footprint + buffer) / MetersPerUnit : Vector4.zero);
+            ? (footprint + buffer) / MetersPerUnit : Vector4.zero)
+            { RotorRadius = rotorRadius <= 0 ? 0 : (rotorRadius + Mathf.Max(Mathf.Max(buffer.x, buffer.y), Mathf.Max(buffer.z, buffer.w))) / MetersPerUnit };
+    }
+
+    private static bool RotorBelow(ObjectBase aircraft, IniHandler ini, float height)
+    {
+        var rotors = ini.Data.FirstOrDefault(s => s.Value.ContainsKey("NumberOfRotors")).Key;
+        if (rotors == null) return true;
+        var parts = aircraft.GetComponentsInChildren<Transform>(true);
+        bool measured = false;
+        for (int i = 1; i <= ini.readValue(rotors, "NumberOfRotors", 0); i++)
+        {
+            if (ini.readValue(rotors, $"Rotor{i}_Type", "Main").Equals("Tail", StringComparison.OrdinalIgnoreCase)) continue;
+            var name = ini.readValue(rotors, $"Rotor{i}_Model", "");
+            var hub = parts.FirstOrDefault(p => p.name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (hub == null || aircraft.transform.InverseTransformPoint(hub.position).y - aircraft._obp._onGroundPivot.y <= height) return true;
+            measured = true;
+        }
+        return !measured;
     }
 
     private readonly struct Rectangle(Vector3 position, float yaw, Vector4 sides)
@@ -203,10 +215,16 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
     {
         bool Hit(ObjectBase other, Vector3 position, float angle)
         {
-            if (other == null || other == aircraft || other.IsDestroyed) return false;
-            var size = RecoveryParking.IsParked(deck, other) ? ParkingProfile(other) : profiles.GetValue(other, Measure);
-            return size.Valid && rect.Overlaps(new Rectangle(position, angle, size.Sides));
+            if (other == null || other == aircraft || other == vacating || other.IsDestroyed) return false;
+            var size = RotorsStowed(deck, other) ? ParkingProfile(other) : profiles.GetValue(other, Measure);
+            if (!size.Valid || !rect.Overlaps(new Rectangle(position, angle, size.Sides))) return false;
+            obstruction = other.name;
+            return true;
         }
+        foreach (var pair in passages)
+            if (pair.Key._airVehicle != null && !pair.Key._airVehicle.IsDestroyed && pair.Key._airVehicle != aircraft && pair.Key._airVehicle != vacating &&
+                pair.Key._flightDeckTask._stateMachine.CurrentState == pair.Key && pair.Value.Overlaps(height, rect))
+            { obstruction = pair.Key._airVehicle.name + " taxi route"; return true; }
         var ship = deck._baseObject.transform;
         foreach (var point in deck._recoveryPoints)
             foreach (var other in point._incomingObjects)
@@ -226,6 +244,13 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
     internal readonly struct Edge(Vector3 start, Vector3 end, float buffer)
     {
         public float Buffer => buffer;
+        public bool BlocksDisc(Vector3 center, float radius)
+        {
+            var p = new Vector2(center.x - start.x, center.z - start.z);
+            var d = new Vector2(end.x - start.x, end.z - start.z);
+            var closest = d * Mathf.Clamp01(Vector2.Dot(p,d) / Mathf.Max(d.sqrMagnitude, 1e-9f));
+            return (p - closest).sqrMagnitude <= (radius + buffer) * (radius + buffer);
+        }
         public bool Blocks(Vector3 position, float yaw, Vector4 sides)
         {
             // Compare the directed side clearances in aircraft coordinates. A zero-height edge can still have a setback.
@@ -302,20 +327,19 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
         var deck = taxi._flightDeckTask._flightDeck;
         if (!decks.TryGetValue(deck, out var rules) || !rules.CheckTraffic || taxi._motionController == null) return true;
         var target = deck._taxiPoints.Find(p => Targets(taxi, p));
-        if (target != null && (!rules.claims.TryGetValue(target, out var holder) || holder != taxi))
+        bool pointBlocked = target != null && (!rules.claims.TryGetValue(target, out var holder) || holder != taxi) &&
+            rules.Blocked(deck, taxi._airVehicle, target._position, Heading(deck, taxi._airVehicle));
+        if (pointBlocked || !rules.TryReservePassage(deck, taxi))
         {
-            if (rules.Blocked(deck, taxi._airVehicle, target._position, Heading(deck, taxi._airVehicle)))
+            if (!rules.stopped.ContainsKey(taxi))
             {
-                if (!rules.stopped.ContainsKey(taxi))
-                {
-                    rules.stopped.Add(taxi, taxi._motionController.CommandVelocity);
-                    Debug.Log($"[Deck Tweaks] {taxi._airVehicle.name} waiting for clearance at {target._sectionName}.");
-                }
-                taxi._motionController.CommandVelocity = 0;
-                return false;
+                rules.stopped.Add(taxi, taxi._motionController.CommandVelocity);
+                Debug.Log($"[Deck Tweaks] {taxi._airVehicle.name} waiting for {rules.obstruction} ({taxi.GetType().Name}).");
             }
-            rules.claims[target] = taxi;
+            taxi._motionController.CommandVelocity = 0;
+            return false;
         }
+        if (target != null) rules.claims[target] = taxi;
         if (rules.stopped.TryGetValue(taxi, out var speed))
         {
             rules.stopped.Remove(taxi);
@@ -328,6 +352,8 @@ internal class DeckClearance(IniHandler carrier, bool checkTraffic)
     private static void ReleaseTaxi(Taxi __instance)
     {
         if (!decks.TryGetValue(__instance._flightDeckTask._flightDeck, out var rules)) return;
+        rules.passages.Remove(__instance);
+        rules.retryAt.Remove(__instance);
         rules.stopped.Remove(__instance);
         foreach (var point in rules.claims.Where(p => p.Value == __instance).Select(p => p.Key).ToArray()) rules.claims.Remove(point);
     }

@@ -22,7 +22,7 @@ internal class ParkingCenterline(Vector3 start, Vector3 end)
         return start + axis * Mathf.Clamp01(Vector3.Dot(p-start,axis)/axis.sqrMagnitude);
     }
 
-    internal List<Vector3> Route(Vector3 from, Vector3 to)
+    internal List<Vector3> Route(Vector3 from, Vector3 to, float maxBend = float.PositiveInfinity)
     {
         var a = Project(from);
         var b = Project(to);
@@ -47,8 +47,8 @@ internal class ParkingCenterline(Vector3 start, Vector3 end)
             var direction = (b-a)/run;
             float first = (from-a).magnitude, last = (to-b).magnitude;
             float scale = first+last > run ? run/(first+last) : 1;
-            first *= scale;
-            last *= scale;
+            first = Mathf.Min(first * scale, maxBend);
+            last = Mathf.Min(last * scale, maxBend);
             Bend(Vector3.MoveTowards(a,from,first),a,a+direction*first);
             Bend(b-direction*last,b,Vector3.MoveTowards(b,to,last));
         }

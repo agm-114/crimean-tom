@@ -29,7 +29,7 @@ internal class ElevatorParkingBus(List<ParkingCenterline> guides, List<Vector3[]
     }
 
     // Build from the lift every time so returning aircraft retrace the same joins.
-    internal List<Vector3> Route(Vector3 lift, Vector3 stand, bool returning = false)
+    internal List<Vector3> Route(Vector3 lift, Vector3 stand, bool returning = false, bool tow = false, float rowOffset = 0)
     {
         lift.y = stand.y;
         int last = 0;
@@ -42,18 +42,61 @@ internal class ElevatorParkingBus(List<ParkingCenterline> guides, List<Vector3[]
             var entry = knots[0];
             entry.y = stand.y;
             path.AddRange(guides[i].Route(path[^1], entry));
-            int steps = knots.Length == 4 ? 12 : 1;
-            for (int j = 1; j <= steps; j++)
+            foreach (var sample in SampleJoin(knots).Skip(1))
             {
-                float t = (float)j/steps, u = 1-t;
-                var p = knots.Length == 4 ? u*u*u*knots[0]+3*u*u*t*knots[1]+3*u*t*t*knots[2]+t*t*t*knots[3] : knots[1];
+                var p = sample;
                 p.y = stand.y;
                 path.Add(p);
             }
         }
-        path.AddRange(guides[last].Route(path[^1], stand));
+        if (tow)
+        {
+            // Clear the elevator opening before moving along the row.
+            var entry = guides[last].Project(path[^1]);
+            var exit = guides[last].Project(stand);
+            var offset = (stand - exit) * rowOffset;
+            foreach (var knot in new[] { entry + offset, exit + offset, stand })
+            {
+                var p = new Vector3(knot.x, stand.y, knot.z);
+                if ((p - path[^1]).sqrMagnitude > 1e-10f) path.Add(p);
+            }
+            path = RoundCorners(path);
+        }
+        else path.AddRange(guides[last].Route(path[^1], stand));
         if (returning) path.Reverse();
         path.RemoveAt(0);
         return path;
+    }
+
+    internal static IEnumerable<Vector3> SampleJoin(IReadOnlyList<Vector3> knots)
+    {
+        if (knots.Count != 4) return knots;
+        return Enumerable.Range(0, 13).Select(i =>
+        {
+            float t = i / 12f, u = 1 - t;
+            return u*u*u*knots[0] + 3*u*u*t*knots[1] + 3*u*t*t*knots[2] + t*t*t*knots[3];
+        });
+    }
+
+    private static List<Vector3> RoundCorners(List<Vector3> path)
+    {
+        List<Vector3> rounded = [path[0]];
+        for (int i = 1; i + 1 < path.Count; i++)
+        {
+            var corner = path[i];
+            var incoming = path[i - 1] - corner;
+            var outgoing = path[i + 1] - corner;
+            float radius = Mathf.Min(incoming.magnitude, outgoing.magnitude) * 0.48f;
+            var a = corner + incoming.normalized * radius;
+            var b = corner + outgoing.normalized * radius;
+            rounded.Add(a);
+            for (int j = 1; j <= 8; j++)
+            {
+                float t = j / 8f;
+                rounded.Add(Vector3.Lerp(Vector3.Lerp(a, corner, t), Vector3.Lerp(corner, b, t), t));
+            }
+        }
+        if (path.Count > 1) rounded.Add(path[^1]);
+        return rounded;
     }
 }

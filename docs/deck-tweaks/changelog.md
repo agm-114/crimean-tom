@@ -1,5 +1,14 @@
 # Deck Tweaks change notes
 
+## 0.1.26 unreleased
+
+- On carriers with `DeckTweaksClearance=True`, taxiing aircraft reserve their route and destination before moving. Other aircraft can use cleared legs as the first aircraft moves on. Checks include turns, parked aircraft and deck edges marked as obstructions.
+- The Operations table reserves room for the destination dropdown. Each staged group stays on one row, with counts for aircraft on an elevator, in transit and in position.
+- A parked aircraft can move to a free launch point so an aircraft on the lift can take its stand. Turn off staging on launch points to keep pads clear.
+- Helicopter clearance checks account for fence and rotor height. Rotors keep their full traffic footprint until folding finishes. A helicopter can back onto a pad when turning forward would hit an obstruction.
+- The deck layout shows taxi routes and available parking paths. Select a pad, elevator or stand to change its availability for the mission. Elevators also have an idle pose setting.
+- On Kaga, five F-35Bs staged, launched from pads 4 and 5 and returned to the hangar. Three SH-60Ks also completed a staging, launch and recovery cycle. A stock Nimitz held and recovered an A-7E using its native deck logic.
+
 ## 0.1.25 unreleased
 
 - Set `ElevatorParkingBus` in a parking zone to join its elevator to the parking guides. List the guides from the lift outward, alternating guide and transition names. A returning aircraft follows them back to the elevator boarding waypoint.
