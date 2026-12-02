@@ -62,16 +62,16 @@ internal class TaskPreparation(PreparationBatch batch)
     {
         UpdateReservation(task);
         int count = Batch.Aircraft.Count;
-        bool wasReady = task._stateMachine.CurrentState is HandleAwaitSpawnTask;
+        bool wasReady = task._stateMachine.CurrentState is HandleAwaitSpawnTask or HandlePendingLaunchTask;
         task._ltp._launchCount = count;
         task.multipleLaunch = count > 1;
         task.AssignedGroundCrew = Math.Min(task.AssignedGroundCrew, count);
         task.AssignedDeckSpots = Math.Min(task.AssignedDeckSpots, count);
         task.LaunchCount = count;
-        if (wasReady || task.AssignedDeckSpots < count)
+        if ((wasReady && Batch.ReadyCount < count) || task.AssignedDeckSpots < count)
         {
             // The native Ready state leaves its Launch command attached on exit.
-            if (wasReady && task.Commands.Count > 1) task.Commands.RemoveAt(1);
+            if (wasReady && task.Commands.FirstOrDefault(LaunchStaging.IsLaunchCommand) is { } launch) task.Commands.Remove(launch);
             task.AssignedGroundCrew = 0;
             task._stateMachine.SetStateByName(nameof(HandleAwaitDeckSpaceTask));
         }
@@ -108,8 +108,8 @@ internal class TaskPreparation(PreparationBatch batch)
         }
         UpdateReservation(task);
         Sync(task);
-        task.Info = task.AssignedGroundCrew == 0 ? "Abort queued (awaiting crew)"
-            : $"{task.AssignedGroundCrew} crew, abort complete in {AircraftPreparation.Duration(Batch.EstimatedSeconds(task.AssignedGroundCrew) / speed)}";
+        task.Info = task.AssignedGroundCrew == 0 ? "Storage queued (awaiting crew)"
+            : $"{task.AssignedGroundCrew} crew, stored in {AircraftPreparation.Duration(Batch.EstimatedSeconds(task.AssignedGroundCrew) / speed)}";
     }
 
     private void UpdateReservation(PendingLaunchTask task)

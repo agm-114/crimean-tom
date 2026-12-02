@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.1.3</Version>
+    <Version>0.1.25</Version>
     <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\DeckTweaks</PluginDeployDirectory>
   </PropertyGroup>
   <ItemGroup>
@@ -24,13 +24,16 @@
       <HintPath>$(GameManaged)\UniRx.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(GameManaged)\UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(GameManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="rearm-times.ini" LogicalName="rearm-times.ini" />
+    <EmbeddedResource Include="Icons/*.svg" LogicalName="DeckTweaks.Icons.%(Filename)%(Extension)" />
     <None Update="language_en\ammunition_names_ext.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

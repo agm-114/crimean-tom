@@ -36,6 +36,8 @@ internal static class FlightDeckInfo
             HandleAwaitGroundCrewTask => "Awaiting Crew",
             HandleReadyUpTask => "Launch Prep",
             HandleAwaitSpawnTask => "Ready to Launch",
+            HandlePendingLaunchTask when __instance is PendingLaunchTask queued && LaunchStaging.Order(queued) == DeckOrder.FlightDeck
+                => "Waiting for deck space",
             HandlePendingLaunchTask => "Launching",
             _ => __result,
         };
