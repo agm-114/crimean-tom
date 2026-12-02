@@ -16,6 +16,7 @@ internal class FlightDeckLayout
     {
         public string Name { get; } = name;
         public string Type { get; } = type;
+        public string? PointName;
         public List<Vector3> Points { get; } = points;
     }
     private class Plan(FlightDeck deck, List<Area> areas)
@@ -30,6 +31,8 @@ internal class FlightDeckLayout
     private readonly CheckBox spacing = new() { Content = "Show clearance", IsChecked = true };
     private readonly Button mode = new() { Content = "Live deck" };
     private readonly Border page = new() { Background = Brush(36, 38, 41), Visibility = Visibility.Collapsed };
+    private readonly DeckAccess access;
+    private readonly CheckBox routes = new() { Content = "Open routes", IsChecked = true };
     private int preview;
     private float refreshAt;
 
@@ -42,13 +45,55 @@ internal class FlightDeckLayout
             int count = ini.readValue(section, "NumberOfPoints", 0, performLogging: false);
             List<Vector3> points = [];
             for (int i = 1; i <= count; i++) points.Add(ini.readValue(section, $"Point{i}", Vector3.zero));
-            if (points.Count >= 3) areas.Add(new(ini.readValue(section, "Name", section, performLogging: false), type, points));
+            if (points.Count < 3) return;
+            var lift = ini.readValue(section, "Elevator", "", performLogging: false);
+            string name = ini.readValue(section, "Name", section, performLogging: false);
+            if (lift.Length > 0) type = "Elevator";
+            else if (ini.doesKeyExist(section, "RecoveryPoints")) type = "Landing";
+            else if (name.IndexOf("apron", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("taxi", StringComparison.OrdinalIgnoreCase) >= 0) type = "Taxiway";
+            areas.Add(new(name, type, points) { PointName = lift.Length > 0 ? lift : null });
         }
         Read("DeckOutline", "Outline");
         for (int i = 1; i <= ini.readValue("FlightDeck", "NumberOfDeckZones", 0, performLogging: false); i++)
             Read($"DeckZone{i}", ini.readValue($"DeckZone{i}", "Type", "Deck"));
+        foreach (var section in new[] { "ParkingCenterlineGuides", "ParkingCenterlineTransitions", "ParkingCenterlineLoops" })
+            if (ini.Data.TryGetValue(section, out var entries))
+            foreach (var key in entries.Keys)
+            {
+                var guide = ini.readValue(section, key, new List<Vector3>(), performLogging: false);
+                if (guide.Count is 2 or 4) areas.Add(new(key, "Guide", [.. ElevatorParkingBus.SampleJoin(guide)]));
+            }
+        foreach (var lift in __instance._elevators)
+        {
+            var join = ini.readValue(lift._sectionName, "ParkingTaxiwayJoin", new List<Vector3>(), performLogging: false);
+            if (join.Count >= 2) areas.Add(new(lift._sectionName + " taxiway join", "Guide", join));
+        }
+        if (ParkingCenterline.Read(ini) != null)
+            areas.Add(new("Landing centerline", "Guide", [ini.readValue("FlightDeck", "ParkingCenterlineStart", Vector3.zero),
+                ini.readValue("FlightDeck", "ParkingCenterlineEnd", Vector3.zero)]));
         plans.Remove(__instance.FlightDeckTasks);
         plans.Add(__instance.FlightDeckTasks, new(__instance, areas));
+    }
+
+    internal static bool OnPlatform(LaunchTask task)
+    {
+        var lift = task._elevator;
+        if (lift == null || task.Vehicle == null || !task.Vehicle.transform.IsChildOf(task._flightDeck._baseObject.transform)) return false;
+        var pos = task._flightDeck._baseObject.transform.InverseTransformPoint(task.Vehicle.transform.position);
+        if (plans.TryGetValue(task._flightDeck.FlightDeckTasks, out var plan) &&
+            plan.Areas.FirstOrDefault(a => a.PointName == lift._sectionName) is { } platform)
+        {
+            bool inside = false;
+            var vertices = platform.Points;
+            for (int i = 0, j = vertices.Count - 1; i < vertices.Count; j = i++)
+            {
+                var a = vertices[i];
+                var b = vertices[j];
+                if ((a.z > pos.z) != (b.z > pos.z) && pos.x < (b.x - a.x) * (pos.z - a.z) / (b.z - a.z) + a.x) inside = !inside;
+            }
+            return inside;
+        }
+        return lift.OccupyingObject == task.Vehicle || task._stateMachine.CurrentState is RaiseElevator;
     }
 
     internal static void Attach(ListView list)
@@ -92,13 +137,17 @@ internal class FlightDeckLayout
         StackPanel controls = new() { Orientation = Orientation.Horizontal };
         controls.Children.Add(mode);
         controls.Children.Add(spacing);
+        controls.Children.Add(routes);
+        access = new DeckAccess(Draw);
         content.Children.Add(controls);
+        content.Children.Add(access.Panel);
         content.Children.Add(new Viewbox { Child = map, MaxHeight = 270, Stretch = Stretch.Uniform });
         content.Children.Add(caption);
         page.Child = content;
         ops.Checked += (_, _) => page.Visibility = Visibility.Collapsed;
         layout.Checked += (_, _) => { page.Visibility = Visibility.Visible; Draw(); };
         mode.Click += (_, _) => { preview = (preview + 1) % 3; Draw(); };
+        routes.Click += (_, _) => Draw();
         spacing.Click += (_, _) => Draw();
         page.LayoutUpdated += (_, _) =>
         {
@@ -115,6 +164,7 @@ internal class FlightDeckLayout
         map.Children.Clear();
         if (list.ItemsSource is not ObservableCollection<FlightDeckTask> tasks || !plans.TryGetValue(tasks, out var plan)) return;
         var deck = plan.Deck;
+        access.Bind(deck);
         var stands = RecoveryParking.Stands(deck);
         mode.Content = preview switch { 1 => "Helicopter packing", 2 => "Aircraft packing", _ => "Live deck" };
         var extent = plan.Areas.SelectMany(a => a.Points).Concat(deck._flightDeckPoints.Select(p => p._position)).ToList();
@@ -122,7 +172,7 @@ internal class FlightDeckLayout
         float limit = extent.Min(p => p.z), xmax = extent.Max(p => p.x), xmin = extent.Min(p => p.x);
         float scale = Math.Min(812 / Math.Max(.01f, extent.Max(p => p.z) - limit), 210 / Math.Max(.01f, xmax - xmin));
         Point Project(Vector3 v) => new(24 + (v.z - limit) * scale, 130 + (v.x - (xmin + xmax) / 2) * scale);
-        void Shape(IEnumerable<Vector3> vertices, Brush? fill, Brush line, string tip)
+        void Shape(IEnumerable<Vector3> vertices, Brush? fill, Brush line, string tip, string? select = null, float width = 1)
         {
             var points = vertices.Select(Project).ToArray();
             StreamGeometry geometry = new();
@@ -132,24 +182,67 @@ internal class FlightDeckLayout
                 foreach (var p in points.Skip(1)) context.LineTo(p, true, false);
                 context.Close();
             }
-            map.Children.Add(new Noesis.Path { Data = geometry, Fill = fill, Stroke = line, StrokeThickness = 1, ToolTip = tip });
+            var shape = new Noesis.Path { Data = geometry, Fill = fill, Stroke = line, StrokeThickness = width, ToolTip = tip,
+                IsHitTestVisible = select != null };
+            if (select != null) shape.MouseLeftButtonDown += (_, e) => { access.Select(select); e.Handled = true; };
+            map.Children.Add(shape);
         }
         var border = Brush(126, 134, 138);
         var amber = Brush(218, 163, 81);
         var green = Brush(101, 158, 124);
         var clear = new SolidColorBrush(BrushColor.FromArgb(0, 0, 0, 0));
-        foreach (var a in plan.Areas)
+        foreach (var a in plan.Areas.Where(a => a.Type != "Guide").OrderBy(a => a.Type == "Elevator"))
             Shape(a.Points, a.Type.ToLowerInvariant() switch {
-                "parking" => Brush(49, 77, 62), "runway" => Brush(83, 62, 61), "elevator" => Brush(60, 78, 91),
-                _ => Brush(55, 59, 61) }, border, a.Name);
+                "parking" => Brush(49, 77, 62), "runway" => Brush(83, 62, 61), "elevator" => Brush(55, 108, 157),
+                "landing" => Brush(77, 73, 87), "taxiway" => Brush(104, 82, 65),
+                _ => Brush(55, 59, 61) }, border, a.Name, a.PointName);
+        foreach (var guide in plan.Areas.Where(a => a.Type == "Guide"))
+            Shape(guide.Points, null, Brush(159, 142, 93), guide.Name);
         var taxiColor = Brush(97, 119, 135);
+        var openColor = Brush(106, 211, 163);
+        var movingColor = Brush(251, 198, 98);
+        int open = 0;
+        bool openRoutes = preview == 0 && routes.IsChecked == true;
         foreach (var route in deck._taxiPaths)
-            if (route._from != null && route._to != null)
-                Shape([route._from._position, .. route._waypoints, route._to._position], null, taxiColor, route._sectionName);
-        foreach (var p in deck._launchPoints)
         {
-            Vector3 v = p._position;
-            Shape([v+new Vector3(-.025f,0,-.025f), v+new Vector3(.025f,0,-.025f), v+new Vector3(0,0,.035f)], amber, amber, p._sectionName);
+            if (route._from == null || route._to == null) continue;
+            bool available = Free(route._from) && Free(route._to);
+            Shape([route._from._position, .. route._waypoints, route._to._position], null,
+                openRoutes && available ? taxiColor : Brush(83, 85, 90),
+                $"{route._sectionName} · {(available ? "endpoints open" : "in use or closed")}", width: available ? 1.7f : 1);
+        }
+        static bool Free(FlightDeckPoint p) => !DeckAccess.Closed(p) && !p.IsOccupied && !p.IsBusy && !p.IsBlockedByPoint;
+        if (openRoutes)
+            foreach (var task in tasks)
+            {
+                if (task.Vehicle == null || task.Vehicle.IsDestroyed || task._stateMachine == null) continue;
+                var pos = deck._baseObject.transform.InverseTransformPoint(task.Vehicle.transform.position);
+                if (task._stateMachine.CurrentState is Taxi t && t._waypoints.Count > 0 &&
+                    DeckClearance.Moving(deck, t))
+                    Shape([pos, .. t._waypoints], null, movingColor, $"{task.Vehicle.DisplayNameShort} · assigned route", width: 2.4f);
+                foreach (var (name, path) in RecoveryParking.OpenArrivals(task))
+                {
+                    Shape(path, null, openColor, name, width: 2.4f);
+                    open++;
+                }
+                foreach (var (name, points) in LaunchStaging.OpenStandExits(task))
+                {
+                    Shape([pos, .. points], null, openColor, $"{task.Vehicle.DisplayNameShort} → {name}", width: 2.4f);
+                    open++;
+                }
+            }
+        foreach (var p in deck._flightDeckPoints.Where(p => p is LaunchPoint or RecoveryPoint or Elevator))
+        {
+            var v = p._position;
+            // Co-located launch and landing markers occupy opposite halves of one square.
+            float r = .033f;
+            var a = v + new Vector3(-r,0,-r);
+            var b = v + new Vector3(r,0,-r);
+            var c = v + new Vector3(r,0,r);
+            var d = v + new Vector3(-r,0,r);
+            var color = DeckAccess.Closed(p) ? border : p is Elevator ? Brush(85, 162, 226) :
+                p is LaunchPoint ? amber : Brush(124, 207, 178);
+            Shape(p is Elevator ? [a,b,c,d] : p is LaunchPoint ? [a,c,d] : [a,b,c], color, border, p._sectionName, p._sectionName);
         }
         var units = tasks.Select(t => t.Vehicle).Where(a => a != null && !a.IsDestroyed && a.transform.IsChildOf(deck._baseObject.transform)).Distinct().ToArray();
         var sample = units.FirstOrDefault(a => preview == 1 ? a is Helicopter : a is Aircraft);
@@ -158,7 +251,7 @@ internal class FlightDeckLayout
         {
             if (stand.Bounds is not { } b) continue;
             Vector3 V(float x, float z) => new(x, stand.Position.y, z);
-            Shape([V(b.Min.X,b.Min.Y),V(b.Max.X,b.Min.Y),V(b.Max.X,b.Max.Y),V(b.Min.X,b.Max.Y)], clear, green, stand.Name);
+            Shape([V(b.Min.X,b.Min.Y),V(b.Max.X,b.Min.Y),V(b.Max.X,b.Max.Y),V(b.Min.X,b.Max.Y)], clear, stand.Closed ? border : green, stand.Name, stand.Name);
             if (!stand.Available) occupied++;
             if (preview == 0 || sample == null || !stand.Accepts(sample._obp._objectIniName, sample is Helicopter)) continue;
             var s = DeckClearance.ParkingSize(deck,sample);
@@ -193,6 +286,7 @@ internal class FlightDeckLayout
         caption.Text = preview == 0 ? $"{occupied} / {stands.Count} parking stands reserved" : sample == null
             ? "Move an aircraft of this type onto the deck to measure its colliders."
             : $"{sample.DisplayNameShort} · {fits} compatible stands" + (DeckClearance.FoldsRotors(sample) ? " · rotors folded" : "");
+        if (openRoutes) caption.Text += $" · {open} open parking routes · assigned routes in gold";
         if (preview != 0 && sample != null && DeckClearance.ParkingSize(deck, sample) is var size && size != Vector4.zero)
             caption.Text += $" · {(size.x + size.y) * DeckClearance.MetersPerUnit:F1} × {(size.z + size.w) * DeckClearance.MetersPerUnit:F1} m with clearance";
     }

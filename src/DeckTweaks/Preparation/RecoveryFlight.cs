@@ -17,8 +17,15 @@ internal class RecoveryFlight
     {
         if (Aircraft.TryGetValue(unit, out var flight)) return flight.id;
         if (unit.Formation is { } group && group.Stations.Count > 1)
-            return Formations.GetValue(group, _ => new() { id = Guid.NewGuid() }).id;
-        return Guid.Empty;
+            return Formations.GetValue(group, FromFormation).id;
+        return LaunchStaging.LaunchFlight(unit);
+    }
+
+    private static RecoveryFlight FromFormation(UnitFormation group)
+    {
+        var flights = group.Stations.Where(s => s.UnitObject != null && s.UnitObject.IsAirUnit)
+            .Select(s => LaunchStaging.LaunchFlight(s.UnitObject)).Distinct().ToArray();
+        return new() { id = flights.Length == 1 && flights[0] != Guid.Empty ? flights[0] : Guid.NewGuid() };
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(Order), nameof(Order.setOrder))]
@@ -33,7 +40,7 @@ internal class RecoveryFlight
         }
         if (unit.Formation is not { } group || group.Stations.Count <= 1) return;
         // Return-to-base detaches wingmen. Remember the flight before the first aircraft peels off.
-        Guid id = Formations.GetValue(group, _ => new() { id = Guid.NewGuid() }).id;
+        Guid id = Formations.GetValue(group, FromFormation).id;
         foreach (var station in group.Stations)
         {
             if (station.UnitObject is not { } member || member == null || !member.IsAirUnit) continue;

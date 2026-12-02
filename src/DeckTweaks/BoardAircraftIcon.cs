@@ -35,7 +35,7 @@ internal class BoardAircraftIcon
         float a = sx * cos, b = sx * sin, c = -sy * sin, d = sy * cos;
         return new Noesis.Path
         {
-            Data = geometry, Width = w, Height = h, Stretch = Stretch.None, Fill = fill, ToolTip = tip,
+            Data = geometry, Width = w, Height = h, Stretch = Stretch.None, Fill = fill, ToolTip = tip, IsHitTestVisible = false,
             RenderTransform = new MatrixTransform(new Matrix(a, b, c, d,
                 center.X - (a * w + c * h) / 2, center.Y - (b * w + d * h) / 2))
         };
