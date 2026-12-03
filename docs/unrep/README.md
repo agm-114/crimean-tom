@@ -7,7 +7,8 @@ Spruance** shows a hose between the oiler and a stationary destroyer.
 **Sacramento alongside rigging** rigs one 400-foot hose between two Sacramento-class ships.
 In **Sacramento and Spruance underway**, both ships steam north in sea state 3.
 The supplier sends the guide across first, then pays the hose out on sliding hooks.
-The leading hook reaches the receiving ship and lowers the hose to its fitting.
+The hose starts in loops beside the supplier. Each loop hangs as far as the deck edge allows
+and opens as its hooks move apart. The leading hook lowers the end to the receiving fitting.
 Each hanging loop swings around its two hooks as the fittings move. Damping
 settles the swing, and the coil stays on deck. The loops feel Sea Power's wind relative to their moving hooks. When the ships draw apart, the receiving end releases while the hose still has slack.
 The free end drops into the water and trails the moving supplier.

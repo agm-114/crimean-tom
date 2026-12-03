@@ -183,7 +183,8 @@ internal class RiggedLine : MonoBehaviour
         if (surface == null && rubber != cable) ownedMaterial = rubber;
         float slack = from.Field("HoseBreakawaySlackMeters", "HoseBreakawaySlackMeters").Number(10);
         if (!float.IsFinite(slack) || slack < 0) throw new ArgumentException("HoseBreakawaySlackMeters");
-        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius, length, slack * Unit, inlet, outlet, surface);
+        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius,
+            length, slack * Unit, supplier, receiver, inlet, outlet, surface);
         stowedSupplier = from;
         stowedReceiver = to;
     }
@@ -286,7 +287,11 @@ internal class RiggedLine : MonoBehaviour
         if (elapsed < cableSeconds)
         {
             float progress = Mathf.Clamp01(elapsed / cableSeconds);
-            if (Returning && hanging != null) hanging.Hide();
+            if (Returning && hanging != null)
+            {
+                hanging.Hide();
+                RestoreStowedHoses();
+            }
             float tip = Returning ? progress : Mathf.Min(1, progress / 0.75f);
             float settle = Returning ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.75f, 1, progress));
             float arch = Mathf.Min(Vector3.Distance(start, end) * 0.14f, 8 * Unit);
@@ -395,11 +400,17 @@ internal class RiggedLine : MonoBehaviour
         }
     }
 
+    private void RestoreStowedHoses()
+    {
+        restoreStowed.ForEach(restore => restore());
+        restoreStowed.Clear();
+    }
+
     private void OnDestroy()
     {
         tube?.Destroy();
         hanging?.Destroy();
-        restoreStowed.ForEach(restore => restore());
+        RestoreStowedHoses();
         if (ownedMaterial != null) Destroy(ownedMaterial);
     }
 }

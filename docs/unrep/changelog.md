@@ -1,5 +1,10 @@
 # UNREP change notes
 
+## 0.2.5 unreleased
+
+- Alongside hoses start payout with their loops hanging beside the supplier. Each station uses the local deck edge to limit sag and keep low hooks clear of the receiving rail.
+- In the stationary Sacramento and Spruance demo, 94.6 m of the 121.9 m hose was visible at the start of payout. The four loops cleared both hull and deck meshes throughout the capture. Guided return and an early breakaway both stowed the hose.
+
 ## 0.2.4 unreleased
 
 - Kazbek can supply either side from its shared kingpost. Its astern demo follows the stock reel and fairlead, with a short length of hose free to move between the guides.
