@@ -23,6 +23,7 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
     private readonly IniHandler? vessel = ship.VP.Simple?._ini;
     private readonly string shared = section.Length > 0 ? ship.VP.Simple?._ini?.readValue(section, "SharedRig", "") ?? "" : "";
     private Fitting? loadedDeck;
+    internal string Section => section;
     internal bool HasFitting => Field("Fitting").Exists || Field("UseLoadedDeckEdge").Exists;
 
     internal Vertrep.HoseSurface? HoseSurface()

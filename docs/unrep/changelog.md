@@ -1,5 +1,22 @@
 # UNREP change notes
 
+## 0.2.8 unreleased
+
+- Alongside crews wait for each fuel hose to connect before sending the next messenger. Connected hoses keep pumping during setup.
+- Verified underway with Sacramento and Spruance. Fuel flowed at 20 kg/s during second-line payout and 40 kg/s once both hoses connected. Both released as Spruance turned away.
+
+## 0.2.7 unreleased
+
+- Sacramento and Boris Chilikin can transfer fuel through two hoses to a compatible receiver. Each hose starts contributing when it connects. Cancelling the visit recovers both hoses.
+- Added aft receiving points to 28 stock large-combatant profiles. Existing single-hose profiles continue to work.
+- Sea Power 0.9.3-261116 measured 40 kg/s for two connected hoses and 20 kg/s for one. Tested both sides of each two-hose supplier, a Boghammar receiver, Kazbek’s single kingpost and hose recovery after cancellation.
+
+## 0.2.6 unreleased
+
+- The supplier fires a light messenger line. The receiver immediately uses it to haul the heavier support wire across, then takes up the slack before hose payout. Cable setup now takes six seconds by default, including the original 0.64-second shot.
+- After a breakaway the hose feeds continuously through the winch. Slack can hang below the fitting, and the guy wire sags between its remaining hooks during recovery.
+- Checked the handoff in the Sacramento and Spruance scenario. The hose connected, and cancelling during either the shot or the haul stowed the lines.
+
 ## 0.2.5 unreleased
 
 - Alongside hoses start payout with their loops hanging beside the supplier. Each station uses the local deck edge to limit sag and keep low hooks clear of the receiving rail.

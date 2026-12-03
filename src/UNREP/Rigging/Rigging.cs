@@ -67,7 +67,7 @@ internal static class MissionRigging
                 return Finite(value) && value >= 0 ? value : throw new ArgumentException(name);
             }
             rig.Connect(from, to.Guide(), sag, diameter, kind, cable,
-                kind == "Hose" ? 0 : Seconds("CableTravelSeconds", 2), Seconds("HosePayoutSeconds", 10));
+                kind == "Hose" ? 0 : Seconds("CableTravelSeconds", 6), Seconds("HosePayoutSeconds", 10));
             if (kind == "SuspendedHose" && showHose) rig.HangHose(ini, key, from, to, cable);
             if (kind == "Hose" && showHose)
             {
@@ -121,10 +121,12 @@ internal class RiggedLine : MonoBehaviour
     private float returnFrom, returnRate;
     private float cableSeconds, payoutSeconds, recoverySpeed, recoverySeconds, stowedDrop;
     private ShipStation? stowedSupplier, stowedReceiver;
+    private string? outletSection, inletSection;
     private Fitting supplier, receiver;
     private float sag;
     private bool astern, asternConnected;
     private HoseTube? tube;
+    private MessengerLine? messenger;
     private Material? ownedMaterial;
     internal string SharedRig { get; private set; } = "";
     private SuspendedHose? hanging;
@@ -153,6 +155,8 @@ internal class RiggedLine : MonoBehaviour
         }
         float spanMeters = Vector3.Distance(from.Position, to.Position) / Unit;
         tube = new HoseTube(transform, material, display.Length, diameterMeters * Unit / 2, spanMeters / (points.Length - 1), surface);
+        if (cableTravel > 0 && kind is ("Wire" or "SuspendedHose"))
+            messenger = new(transform, cable, points.Length, diameterMeters * Unit / 4, spanMeters, cableTravel);
         Draw();
         Debug.Log($"[UNREP rigging] Drew {kind} between {from.Ship._sectionName} and {to.Ship._sectionName}, span {spanMeters:F1} m.");
     }
@@ -185,6 +189,8 @@ internal class RiggedLine : MonoBehaviour
         if (!float.IsFinite(slack) || slack < 0) throw new ArgumentException("HoseBreakawaySlackMeters");
         hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius,
             length, slack * Unit, supplier, receiver, inlet, outlet, surface);
+        outletSection = from.Section;
+        inletSection = to.Section;
         stowedSupplier = from;
         stowedReceiver = to;
     }
@@ -196,7 +202,8 @@ internal class RiggedLine : MonoBehaviour
         if (supplierSide) stowedDrop = drop;
     }
 
-    internal bool OnReceiver(Vessel ship) => receiver.Ship == ship && hanging != null && releasedGuide == null;
+    internal bool UsesOutlet(string section) => outletSection == section;
+    internal bool Feeds(Vessel ship, string inlet) => receiver.Ship == ship && inletSection == inlet;
     internal bool Connected => !Returning && releasedGuide == null && hanging?.Received == true;
     internal bool Returning => returnStarted.HasValue;
     internal bool Releasing => releasedGuide != null;
@@ -292,22 +299,14 @@ internal class RiggedLine : MonoBehaviour
                 hanging.Hide();
                 RestoreStowedHoses();
             }
-            float tip = Returning ? progress : Mathf.Min(1, progress / 0.75f);
-            float settle = Returning ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.75f, 1, progress));
-            float arch = Mathf.Min(Vector3.Distance(start, end) * 0.14f, 8 * Unit);
-            for (int i = 0; i < display.Length; i++)
+            if (Returning && returnFrom >= cableSeconds)
             {
-                float t = tip * i / (display.Length - 1);
-                var airborne = Vector3.Lerp(start, end, t) + Vector3.up * (arch * 4 * t * (1 - t));
-                if (Returning)
-                {
-                    float index = t * (points.Length - 1);
-                    int j = Mathf.Min((int)index, points.Length - 2);
-                    display[i] = Vector3.Lerp(points[j], points[j + 1], index - j);
-                }
-                else display[i] = Vector3.Lerp(airborne, points[i], settle);
+                for (int i = 0; i < display.Length; i++)
+                    display[i] = MessengerLine.Sample(points, progress * i / (display.Length - 1));
+                tube!.Visible = progress > 0;
             }
-            tube!.Visible = tip > 0;
+            else if (messenger != null)
+                tube!.Visible = messenger.Draw(points, display, progress);
         }
         else
         {
@@ -332,11 +331,12 @@ internal class RiggedLine : MonoBehaviour
                     Debug.Log($"[UNREP rigging] Hose connected at receiver: {hanging.Length / Unit:F1} m, including {hanging.CoilLength / Unit:F1} m on deck.");
                 }
             }
+            messenger?.Hide();
             points.CopyTo(display, 0);
             tube!.Visible = true;
         }
         lastRotation = supplier.Ship.transform.rotation;
-        if (tube.Visible) tube.Set(display);
+        if (tube!.Visible) tube.Set(display);
     }
 
     private void DrawAstern(float payout)
@@ -408,6 +408,7 @@ internal class RiggedLine : MonoBehaviour
 
     private void OnDestroy()
     {
+        messenger?.Destroy();
         tube?.Destroy();
         hanging?.Destroy();
         RestoreStowedHoses();
