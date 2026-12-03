@@ -24,7 +24,7 @@ SupplierStation=UNREPStarboard
 ReceiverStation=UNREPPort
 ```
 
-**Kazbek astern hose** shows a stationary Kazbek paying hose from its starboard stern reel through the deck guide to Spruance's bow. Orders in Supplies use Kazbek's forward kingpost. It can serve either side, one ship at a time.
+**Kazbek astern hose** shows Kazbek passing a light line to Spruance before paying hose from its stern reel. The hose drops into the sea, streams with the tanker's motion and comes aboard at Spruance's bow. The slack follows the water surface between the ships. With Kazbek stopped, the free end hangs below the stern. Orders in Supplies use Kazbek's forward kingpost on either side, one ship at a time.
 
 All 232 powered stock surface vessels have receiving points on both sides. EuroMod adds 283 receiver profiles and two animated suppliers, Teide and Montt. Four receivers require hulls supplied outside the EuroMod collection. See [vessel coverage](vessel-survey.md#euromod).
 Sacramento, Boris Chilikin, Kilauea and Kazbek have animated supplier stations. Most
@@ -462,3 +462,15 @@ the game. For compilation without deployment, use `-p:DeployToGame=false`.
 The icon uses [Rentz and Ranger Unrep](https://commons.wikimedia.org/wiki/File:Rentz_and_Ranger_Unrep.jpg),
 a U.S. Navy photograph by PH3 Layman. Its download URL and SHA-256 are recorded
 in `scripts/mod-icons.sources.json`; the icon script downloads and crops it.
+
+## Regenerating Workshop screenshots
+
+Start Sea Power with UNREP, Controls & Settings, and the Sea Power CLI game bridge enabled. At the main menu, close any news or loader window. From the repository root run:
+
+```powershell
+python scripts/capture-unrep-workshop.py
+```
+
+Use Python with Pillow, FFmpeg on PATH, and a matching seapower-cli with the camera and record commands. Pass `--cli PATH` if the executable is outside PATH. Use `--group alongside`, `--group menus`, or `--group astern` to redo one set. The script opens disposable scenarios and returns to the menu. It frames the ships using metre offsets and saves every screenshot at the full game resolution, including Unit Status menus.
+
+The numbered JPEGs go in `artifacts/unrep/workshop/`, which Git ignores. Pass `--output DIRECTORY` to choose another folder. The camera presets, scenario and menu steps are the source for regenerating the pictures.

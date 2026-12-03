@@ -29,13 +29,32 @@ internal static class MissionRigging
         var receiver = Ship("Receiver");
         if (supplier == null || receiver == null || supplier == receiver)
             throw new InvalidOperationException("Supplier and Receiver must name two different vessel sections.");
-        for (int i = 1; i <= ini.readValue(section, "NumberOfLines", 0); i++)
+        supplier.StartCoroutine(DeployLines(ini, supplier, receiver, ini.readValue(section, "NumberOfLines", 0)));
+    }
+
+    private static IEnumerator DeployLines(IniHandler ini, Vessel supplier, Vessel receiver, int count)
+    {
+        RiggedLine? previousHose = null;
+        for (int i = 1; i <= count; i++)
         {
             string key = $"UNREPLine{i}";
             ShipStation Station(Vessel ship, string role) => new(ship,
                 ini.readValue(key, role + "Station", ""), ini, key, role);
-            MakeLine(supplier, receiver, Station(supplier, "Supplier"), Station(receiver, "Receiver"),
-                ini.readValue(key, "Type", ""), ini, key);
+            string kind = ini.readValue(key, "Type", "");
+            bool hose = kind == "SuspendedHose" && ini.readValue(key, "ShowHose", true);
+            if (hose && previousHose is not null)
+            {
+                while (previousHose != null && !previousHose.Connected)
+                {
+                    if (previousHose.Releasing || previousHose.Returning || receiver == null || receiver.IsDestroyed) yield break;
+                    yield return null;
+                }
+                if (previousHose == null) yield break;
+            }
+            var rig = MakeLine(supplier, receiver, Station(supplier, "Supplier"), Station(receiver, "Receiver"), kind, ini, key);
+            if (!hose) continue;
+            if (rig == null) yield break;
+            previousHose = rig;
         }
     }
 
@@ -124,7 +143,8 @@ internal class RiggedLine : MonoBehaviour
     private string? outletSection, inletSection;
     private Fitting supplier, receiver;
     private float sag;
-    private bool astern, asternConnected;
+    private AsternHose? asternHose;
+    private bool asternConnected;
     private HoseTube? tube;
     private MessengerLine? messenger;
     private Material? ownedMaterial;
@@ -143,20 +163,24 @@ internal class RiggedLine : MonoBehaviour
         cableSeconds = cableTravel;
         payoutSeconds = hosePayout;
         connectedAt = GameTime.missionElapsedTime;
-        astern = kind == "AsternHose";
+        bool astern = kind == "AsternHose";
         var surface = astern || kind == "Hose" ? station.HoseSurface() : null;
         var material = surface?.Material ?? (astern || kind == "Hose" ? HoseTube.RubberMaterial(cable) : cable);
         if (surface == null && material != cable) ownedMaterial = material;
         if (astern)
         {
+            asternHose = new(from.Position, Vector3.Distance(from.Position, to.Position), Unit, hosePayout, cableTravel);
             deckPins = station.DeckPath(from);
             display = new Vector3[points.Length + deckPins.Length * DeckSteps];
             lastBendTime = connectedAt;
         }
         float spanMeters = Vector3.Distance(from.Position, to.Position) / Unit;
         tube = new HoseTube(transform, material, display.Length, diameterMeters * Unit / 2, spanMeters / (points.Length - 1), surface);
-        if (cableTravel > 0 && kind is ("Wire" or "SuspendedHose"))
-            messenger = new(transform, cable, points.Length, diameterMeters * Unit / 4, spanMeters, cableTravel);
+        if (cableTravel > 0 && kind is ("Wire" or "SuspendedHose" or "AsternHose"))
+        {
+            messenger = new(transform, cable, points.Length, (astern ? .018f : diameterMeters / 4) * Unit, spanMeters, cableTravel);
+            messenger.Hide();
+        }
         Draw();
         Debug.Log($"[UNREP rigging] Drew {kind} between {from.Ship._sectionName} and {to.Ship._sectionName}, span {spanMeters:F1} m.");
     }
@@ -251,9 +275,9 @@ internal class RiggedLine : MonoBehaviour
     private void Draw()
     {
         double now = GameTime.missionElapsedTime;
-        if (astern)
+        if (asternHose != null)
         {
-            DrawAstern(payoutSeconds <= 0 ? 1 : Mathf.Clamp01((float)(now - connectedAt) / payoutSeconds));
+            DrawAstern(asternHose, now);
             return;
         }
         if (releasedGuide != null)
@@ -339,25 +363,19 @@ internal class RiggedLine : MonoBehaviour
         if (tube!.Visible) tube.Set(display);
     }
 
-    private void DrawAstern(float payout)
+    private void DrawAstern(AsternHose hose, double now)
     {
-        var start = supplier.Position;
-        var end = receiver.Position;
-        var ocean = Ceto.Ocean.Instance;
-        float span = Vector3.Distance(start, end);
-        float lead = Mathf.Min(12 * Unit, span * .23f);
-        // The deck hose stays threaded. Only the rubber between guides can shift sideways.
-        double now = GameTime.missionElapsedTime;
-        float dt = Mathf.Clamp((float)(now - lastBendTime), 0, .1f);
+        float elapsed = Mathf.Max(0, (float)(now - lastBendTime));
+        float dt = Mathf.Min(elapsed, .1f);
         lastBendTime = now;
         var right = supplier.Ship.transform.right;
-        float load = Vector3.Dot((end - start).normalized, right) * payout + Vector3.Dot(Vector3.down, right);
+        float load = Vector3.Dot(hose.Pull + Vector3.down, right);
         if (dt > 0) bend = Mathf.SmoothDamp(bend, Mathf.Clamp(load, -1, 1), ref bendVelocity, .35f, Mathf.Infinity, dt);
         int at = 0;
         for (int i = 0; i < deckPins.Length; i++)
         {
             var a = deckPins[i].Position;
-            var b = i + 1 < deckPins.Length ? deckPins[i + 1].Position : start;
+            var b = i + 1 < deckPins.Length ? deckPins[i + 1].Position : supplier.Position;
             var lateral = Vector3.Cross(supplier.Ship.transform.up, b - a).normalized;
             float travel = Mathf.Min(.12f * Unit, .12f * Vector3.Distance(a, b)) * bend * Vector3.Dot(lateral, right);
             for (int j = 0; j < DeckSteps; j++)
@@ -366,19 +384,11 @@ internal class RiggedLine : MonoBehaviour
                 display[at++] = Vector3.Lerp(a, b, t) + lateral * (4 * t * (1 - t) * travel);
             }
         }
-        for (int i = 0; i < points.Length; i++)
-        {
-            float t = payout * i / (points.Length - 1);
-            var p = Vector3.Lerp(start, end, t);
-            float water = (ocean == null ? 0 : ocean.QueryWaves(p.x, p.z)) + .08f * Unit;
-            float from = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(t * span / Mathf.Max(lead, Unit)));
-            float to = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((1 - t) * span / Mathf.Max(lead, Unit)));
-            p.y = water + from * (start.y - water) + to * (end.y - water);
-            display[at++] = p;
-        }
-        tube!.Visible = payout > 0;
-        if (tube.Visible) tube.Set(display);
-        if (payout < 1 || asternConnected) return;
+        hose.Draw(supplier, receiver, elapsed, display, at, messenger);
+        tube!.Visible = true;
+        tube.Set(display);
+        if (!hose.Connected || asternConnected) return;
+        float span = Vector3.Distance(supplier.Position, receiver.Position);
         asternConnected = true;
         Debug.Log($"[UNREP rigging] Astern hose reached the receiving bow. Span {span / Unit:F1} m.");
     }
