@@ -8,8 +8,6 @@ namespace DeckTweaks;
 internal static class DeckSettings
 {
     private const string General = "Defaults";
-    private const string StageOnPadsKey = "StageOnLaunchPoints";
-    internal static bool StageOnPads => Settings.Current.GetBoolean("FlightDeck", StageOnPadsKey, true);
     internal const double Maximum = 86400;
     private static readonly (string Key, string Label, double Minimum)[] Fields =
     [
@@ -56,8 +54,6 @@ internal static class DeckSettings
             panel.Children.Add(FormRow(label,
                 draft.NumberEditor(General, key, label, Math.Max(minimum, value), minimum, Maximum), 225));
         }
-        panel.Children.Add(Check("Stage aircraft on free launch points when parking is full",
-            draft.Values.GetBoolean("FlightDeck", StageOnPadsKey, true), value => draft.Values.Set("FlightDeck", StageOnPadsKey, value)));
         DeckOverrideEditor.AddSections(panel, draft);
     }
 }

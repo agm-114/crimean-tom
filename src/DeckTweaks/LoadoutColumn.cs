@@ -44,7 +44,6 @@ internal static class LoadoutColumn
             || list.ItemsSource is not ObservableCollection<FlightDeckTask>
             || view.Columns.Count < 5 || view.Columns.Any(column => column.Header is Grid { Tag: TimingTag })) return;
         list.Background = TableBrush;
-        FlightDeckLayout.Attach(list);
         var actions = view.Columns[4];
         list.Resources[ActionsTag] = actions.CellTemplate;
         actions.CellTemplate = (DataTemplate)GUI.ParseXaml("""
@@ -437,7 +436,8 @@ internal static class LoadoutColumn
                 {
                     LaunchTask l when LaunchStaging.Held(l) => LaunchStaging.AtDestination(l) ? "In position" :
                         LaunchStaging.OnLift(l) ? "On elevator" : "Staging",
-                    PendingLaunchTask p when LaunchStaging.Order(p) == DeckOrder.FlightDeck => "Staging",
+                    PendingLaunchTask p when LaunchStaging.Order(p) == DeckOrder.FlightDeck &&
+                        p._stateMachine.CurrentState is HandlePendingLaunchTask => "Waiting for deck space",
                     _ => System.Text.RegularExpressions.Regex.Replace(member.FlightDeckTaskLabel ?? "", @"^\d+x\s+", "")
                 };
                 label.Text = string.Join("\n", group.GroupBy(Activity).Select(g =>
@@ -454,6 +454,7 @@ internal static class LoadoutColumn
     private class TimingCell
     {
         private readonly TextBlock summary = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock assigned = new() { Name = "DeckAssignedLoadout", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
         private readonly Grid details = CreateDetails();
         private readonly ExpandableDetails disclosure;
         private TaskLoadout? row;
@@ -470,11 +471,23 @@ internal static class LoadoutColumn
             disclosure.Toggle.Name = "DeckTimingDetails";
             ComboBox picker = new() { Tag = PickerTag, Name = "DeckLoadoutPicker", Background = FieldBrush, Foreground = NativeUi.TextBrush, DisplayMemberPath = "DisplayName",
                 Margin = new Thickness(4, 2, 4, 2), VerticalAlignment = VerticalAlignment.Center };
-            host.Child = new TimingLayout(picker, summary, disclosure.Content, disclosure.Toggle);
-            host.Loaded += (_, _) => Bind(Row(host));
-            host.DataContextChanged += (_, _) => { if (host.IsLoaded) Bind(Row(host)); };
+            Grid loadout = new();
+            loadout.Children.Add(picker);
+            loadout.Children.Add(assigned);
+            host.Child = new TimingLayout(loadout, summary, disclosure.Content, disclosure.Toggle);
+            void RefreshTask()
+            {
+                assigned.Text = host.DataContext is FlightDeckTask { Vehicle: { } unit } task
+                    && unit._obp._loadoutVariant is { Length: > 0 } name
+                    ? task.VehicleType?.Loadouts.FirstOrDefault(item => item.Name == name)?.DisplayName ?? name : "";
+                assigned.Visibility = assigned.Text.Length > 0 && host.DataContext is not PendingLaunchTask
+                    ? Visibility.Visible : Visibility.Collapsed;
+                Bind(Row(host));
+            }
+            host.Loaded += (_, _) => RefreshTask();
+            host.DataContextChanged += (_, _) => { if (host.IsLoaded) RefreshTask(); };
             host.Unloaded += (_, _) => Bind(null);
-            Bind(Row(host));
+            RefreshTask();
         }
 
         private void Bind(TaskLoadout? next)
@@ -510,12 +523,12 @@ internal static class LoadoutColumn
 
     private class TimingLayout : Panel
     {
-        private readonly ComboBox picker;
+        private readonly Grid picker;
         private readonly TextBlock summary;
         private readonly ScrollViewer details;
         private readonly ToggleButton toggle;
 
-        internal TimingLayout(ComboBox picker, TextBlock summary, ScrollViewer details, ToggleButton toggle)
+        internal TimingLayout(Grid picker, TextBlock summary, ScrollViewer details, ToggleButton toggle)
         {
             this.picker = picker;
             this.summary = summary;
