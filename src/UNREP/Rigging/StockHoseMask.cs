@@ -8,6 +8,7 @@ namespace UnrepRigging;
 internal class StockHoseMask : MonoBehaviour
 {
     private MeshFilter filter = null!;
+    internal Mesh OriginalMesh => original;
     private Mesh original = null!, copy = null!;
     private int[] indices = [];
     private readonly List<(int First, int Last)[]> active = [];

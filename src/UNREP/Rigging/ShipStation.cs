@@ -21,14 +21,39 @@ internal readonly struct IniField(IniHandler? ini, string section, string key)
 internal class ShipStation(Vessel ship, string section, IniHandler? mission = null, string line = "", string role = "")
 {
     private readonly IniHandler? vessel = ship.VP.Simple?._ini;
+    private readonly string shared = section.Length > 0 ? ship.VP.Simple?._ini?.readValue(section, "SharedRig", "") ?? "" : "";
     private Fitting? loadedDeck;
     internal bool HasFitting => Field("Fitting").Exists || Field("UseLoadedDeckEdge").Exists;
+
+    internal Vertrep.HoseSurface? HoseSurface()
+    {
+        string name = Field("HoseMaterialMesh").Text();
+        if (name.Length == 0) return null;
+        var filter = ship.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name == name);
+        var renderer = filter?.GetComponent<Renderer>();
+        var mesh = filter?.GetComponent<StockHoseMask>()?.OriginalMesh ?? filter?.sharedMesh;
+        int triangle = Field("HoseMaterialTriangle").Count(-1);
+        if (renderer == null || renderer.sharedMaterial == null || mesh == null || !mesh.isReadable || mesh.subMeshCount != 1 || triangle < 0 ||
+            triangle >= mesh.GetIndexCount(0) / 3)
+        {
+            Debug.LogWarning($"[UNREP rigging] Invalid hose material triangle on {name} in [{section}]. Using the default rubber.");
+            return null;
+        }
+
+        var indices = mesh.GetTriangles(0);
+        int a = indices[triangle * 3], b = indices[triangle * 3 + 1], c = indices[triangle * 3 + 2];
+        Vector2 Center(Vector2[] coords) => coords.Length == 0 ? Vector2.zero : (coords[a] + coords[b] + coords[c]) / 3f;
+        var colors = mesh.colors32;
+        Color color = colors.Length == 0 ? Color.white : ((Color)colors[a] + colors[b] + colors[c]) / 3f;
+        return new(renderer, Center(mesh.uv), Center(mesh.uv2), color);
+    }
 
     internal IniField Field(string key, string? scenarioKey = null)
     {
         var local = new IniField(mission, line, scenarioKey ?? role + key);
-        return !local.Exists && section.Length > 0 && vessel != null
-            ? new IniField(vessel, section, key) : local;
+        if (local.Exists || section.Length == 0 || vessel == null) return local;
+        var field = new IniField(vessel, section, key);
+        return field.Exists || shared.Length == 0 ? field : new IniField(vessel, shared, key);
     }
 
     internal Fitting Guide()

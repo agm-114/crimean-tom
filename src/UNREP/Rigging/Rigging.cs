@@ -51,6 +51,9 @@ internal static class MissionRigging
         }
         bool showHose = ini?.readValue(key, "ShowHose", true) ?? true;
         if (kind is ("Hose" or "AsternHose") && !showHose) return null;
+        var shared = from.Field("SharedRig").Text();
+        if (kind == "SuspendedHose" && shared.Length > 0 &&
+            supplier.GetComponents<RiggedLine>().Any(line => line.SharedRig == shared)) return null;
         var cable = Singleton<ResourceLoader>.Instance
             .getGameObjectResource("effects/ships/emitters/Towed_Array_Line_Thin", true)
             ?.GetComponentInChildren<LineRenderer>(true)?.sharedMaterial;
@@ -63,7 +66,7 @@ internal static class MissionRigging
                 float value = from.Field(name, name).Number(fallback);
                 return Finite(value) && value >= 0 ? value : throw new ArgumentException(name);
             }
-            rig.Connect(from.Guide(), to.Guide(), sag, diameter, kind, cable,
+            rig.Connect(from, to.Guide(), sag, diameter, kind, cable,
                 kind == "Hose" ? 0 : Seconds("CableTravelSeconds", 2), Seconds("HosePayoutSeconds", 10));
             if (kind == "SuspendedHose" && showHose) rig.HangHose(ini, key, from, to, cable);
             if (kind == "Hose" && showHose)
@@ -106,7 +109,11 @@ internal readonly struct Fitting(Vessel ship, Transform? mesh, Vector3 offset)
 internal class RiggedLine : MonoBehaviour
 {
     private readonly Vector3[] points = new Vector3[33];
-    private readonly Vector3[] display = new Vector3[33];
+    private Vector3[] display = new Vector3[33];
+    private Fitting[] deckPins = [];
+    private float bend, bendVelocity;
+    private double lastBendTime;
+    private const int DeckSteps = 5;
     private Vector3[]? releasedGuide;
     private Quaternion lastRotation;
     private double connectedAt, releasedAt;
@@ -119,24 +126,33 @@ internal class RiggedLine : MonoBehaviour
     private bool astern, asternConnected;
     private HoseTube? tube;
     private Material? ownedMaterial;
+    internal string SharedRig { get; private set; } = "";
     private SuspendedHose? hanging;
     private readonly List<Action> restoreStowed = [];
     private static readonly float Unit = Utils.heightInMeterToUnity(1);
 
-    internal void Connect(Fitting from, Fitting to, float sagMeters,
+    internal void Connect(ShipStation station, Fitting to, float sagMeters,
         float diameterMeters, string kind, Material cable, float cableTravel, float hosePayout)
     {
-        supplier = from;
+        var from = supplier = station.Guide();
+        if (kind == "SuspendedHose") SharedRig = station.Field("SharedRig").Text();
         receiver = to;
         sag = sagMeters * Unit;
         cableSeconds = cableTravel;
         payoutSeconds = hosePayout;
         connectedAt = GameTime.missionElapsedTime;
         astern = kind == "AsternHose";
-        var material = astern || kind == "Hose" ? HoseTube.RubberMaterial(cable) : cable;
-        if (material != cable) ownedMaterial = material;
+        var surface = astern || kind == "Hose" ? station.HoseSurface() : null;
+        var material = surface?.Material ?? (astern || kind == "Hose" ? HoseTube.RubberMaterial(cable) : cable);
+        if (surface == null && material != cable) ownedMaterial = material;
+        if (astern)
+        {
+            deckPins = station.DeckPath(from);
+            display = new Vector3[points.Length + deckPins.Length * DeckSteps];
+            lastBendTime = connectedAt;
+        }
         float spanMeters = Vector3.Distance(from.Position, to.Position) / Unit;
-        tube = new HoseTube(transform, material, points.Length, diameterMeters * Unit / 2, spanMeters / (points.Length - 1));
+        tube = new HoseTube(transform, material, display.Length, diameterMeters * Unit / 2, spanMeters / (points.Length - 1), surface);
         Draw();
         Debug.Log($"[UNREP rigging] Drew {kind} between {from.Ship._sectionName} and {to.Ship._sectionName}, span {spanMeters:F1} m.");
     }
@@ -162,11 +178,12 @@ internal class RiggedLine : MonoBehaviour
         recoverySpeed = Metres("HoseRecoveryMetersPerSecond", 1.5f);
         var inlet = from.DeckPath(supplier);
         var outlet = to.DeckPath(receiver);
-        var rubber = HoseTube.RubberMaterial(cable);
-        if (rubber != cable) ownedMaterial = rubber;
+        var surface = from.HoseSurface();
+        var rubber = surface?.Material ?? HoseTube.RubberMaterial(cable);
+        if (surface == null && rubber != cable) ownedMaterial = rubber;
         float slack = from.Field("HoseBreakawaySlackMeters", "HoseBreakawaySlackMeters").Number(10);
         if (!float.IsFinite(slack) || slack < 0) throw new ArgumentException("HoseBreakawaySlackMeters");
-        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius, length, slack * Unit, inlet, outlet);
+        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius, length, slack * Unit, inlet, outlet, surface);
         stowedSupplier = from;
         stowedReceiver = to;
     }
@@ -324,15 +341,35 @@ internal class RiggedLine : MonoBehaviour
         var ocean = Ceto.Ocean.Instance;
         float span = Vector3.Distance(start, end);
         float lead = Mathf.Min(12 * Unit, span * .23f);
-        for (int i = 0; i < display.Length; i++)
+        // The deck hose stays threaded. Only the rubber between guides can shift sideways.
+        double now = GameTime.missionElapsedTime;
+        float dt = Mathf.Clamp((float)(now - lastBendTime), 0, .1f);
+        lastBendTime = now;
+        var right = supplier.Ship.transform.right;
+        float load = Vector3.Dot((end - start).normalized, right) * payout + Vector3.Dot(Vector3.down, right);
+        if (dt > 0) bend = Mathf.SmoothDamp(bend, Mathf.Clamp(load, -1, 1), ref bendVelocity, .35f, Mathf.Infinity, dt);
+        int at = 0;
+        for (int i = 0; i < deckPins.Length; i++)
         {
-            float t = payout * i / (display.Length - 1);
+            var a = deckPins[i].Position;
+            var b = i + 1 < deckPins.Length ? deckPins[i + 1].Position : start;
+            var lateral = Vector3.Cross(supplier.Ship.transform.up, b - a).normalized;
+            float travel = Mathf.Min(.12f * Unit, .12f * Vector3.Distance(a, b)) * bend * Vector3.Dot(lateral, right);
+            for (int j = 0; j < DeckSteps; j++)
+            {
+                float t = j / (float)DeckSteps;
+                display[at++] = Vector3.Lerp(a, b, t) + lateral * (4 * t * (1 - t) * travel);
+            }
+        }
+        for (int i = 0; i < points.Length; i++)
+        {
+            float t = payout * i / (points.Length - 1);
             var p = Vector3.Lerp(start, end, t);
             float water = (ocean == null ? 0 : ocean.QueryWaves(p.x, p.z)) + .08f * Unit;
             float from = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(t * span / Mathf.Max(lead, Unit)));
             float to = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((1 - t) * span / Mathf.Max(lead, Unit)));
             p.y = water + from * (start.y - water) + to * (end.y - water);
-            display[i] = p;
+            display[at++] = p;
         }
         tube!.Visible = payout > 0;
         if (tube.Visible) tube.Set(display);

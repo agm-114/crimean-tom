@@ -117,10 +117,17 @@ internal class AlongsideStation(SupplyTransfer job)
         {
             if (ending) { Released = true; return false; }
             var used = SupplyTransfers.Jobs.Where(other => other != job && !other.Finished && other.Source == job.Source)
-                .Select(other => other.Station?.Side ?? 0).ToArray();
+                .Select(other => other.Station).OfType<AlongsideStation>().Where(s => s.Side != 0 && !s.Released).ToArray();
             int preferred = Lateral < 0 ? -1 : 1;
-            side = new[] { preferred, -preferred }.FirstOrDefault(candidate => !used.Contains(candidate)
-                && AlongsideClearance.StationClear(job.Source, job.Target, candidate * Separation(candidate)));
+            side = new[] { preferred, -preferred }.FirstOrDefault(candidate =>
+            {
+                if (used.Any(s => s.Side == candidate)) return false;
+                float separation = Separation(candidate);
+                var hose = hoses[candidate];
+                return (hose == null || hose.SharedRig.Length == 0 ||
+                        !hose.SharedRigInUse && used.All(s => s.phase == Phase.Breakaway || s.Hose?.SharedRig != hose.SharedRig))
+                    && AlongsideClearance.StationClear(job.Source, job.Target, candidate * separation);
+            });
             if (side == 0) { State = "Waiting for a clear station"; return false; }
             receiver = new(job.Target);
             Begin(CanJoinAlongside() ? Phase.Alongside : Phase.Rendezvous);

@@ -71,7 +71,7 @@ internal class SuspendedHose
     }
 
     internal SuspendedHose(Transform parent, Material cable, Material rubber, Vector3[] guide, int loops,
-        float drop, float hookRadius, float depth, float hoseRadius, float targetLength, float breakawaySlack, Fitting[] inlet, Fitting[] outlet)
+        float drop, float hookRadius, float depth, float hoseRadius, float targetLength, float breakawaySlack, Fitting[] inlet, Fitting[] outlet, HoseSurface? surface)
     {
         this.drop = drop;
         diameter = 2 * hoseRadius;
@@ -93,7 +93,7 @@ internal class SuspendedHose
         hooks = new HoseTube[loops + 1];
         for (int i = 0; i < hooks.Length; i++) hooks[i] = new(parent, cable, 2, hookRadius, drop / unit);
         float textureLength = targetLength > 0 ? targetLength : Vector3.Distance(guide[0], guide[^1]);
-        hose = new(parent, rubber, points.Length, hoseRadius, textureLength / (unit * (points.Length - 1)));
+        hose = new(parent, rubber, points.Length, hoseRadius, textureLength / (unit * (points.Length - 1)), surface);
     }
 
     // The leading trolley crosses first. The other hooks leave the supplier one bay apart.
