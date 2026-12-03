@@ -1,5 +1,17 @@
 # UNREP change notes
 
+## 0.2.10 | 2026-12-03
+
+- In the Kazbek astern demo, a light pickup line crosses first. The hose then drops to the water, trails with the supplier's motion and rises at the receiving bow during haul-in. The floating bend follows the wake.
+- Verified in Sea Power with both ships stopped and underway. The stopped hose hung below Kazbek's stern. Underway, Spruance hauled the end aboard across a 52 m span.
+
+## 0.2.9 unreleased
+
+- Mission-defined alongside fuel hoses now deploy in numbered order. The next hose waits for the preceding hose to connect, matching transfers queued through Supplies.
+- Astern hoses follow the stern fairlead, drift on the waves and lift onto the receiving bow during the final part of payout. The Kazbek demo pays out over 26 seconds.
+- Added a repeatable Workshop gallery capture for ship views and the Supplies, UNREP and VERTREP menus.
+- In Sea Power 0.9.3-261116, the second Sacramento rig started one frame after the first connected. The Kazbek test hose reached the receiving bow across an 83.9 m span.
+
 ## 0.2.8 unreleased
 
 - Alongside crews wait for each fuel hose to connect before sending the next messenger. Connected hoses keep pumping during setup.

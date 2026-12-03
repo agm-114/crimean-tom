@@ -93,6 +93,28 @@ internal class MessengerLine
     }
 
     internal void Hide() => binding.Visible = tube.Visible = false;
+
+    internal void DrawPickup(Vector3 stern, Vector3 bow, Vector3 hoseEnd, float elapsed, float seconds)
+    {
+        float flightTime = Mathf.Min(.64f, .32f * seconds);
+        float flight = flightTime > 0 ? Mathf.Clamp01(elapsed / flightTime) : 1;
+        float settle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(flightTime, seconds, elapsed));
+        var tail = Vector3.Lerp(stern, hoseEnd, settle);
+        float span = Vector3.Distance(tail, bow);
+        for (int i = 0; i < messenger.Length; i++)
+        {
+            float t = flight * (i / (float)(messenger.Length - 1));
+            var p = Vector3.Lerp(tail, bow, t);
+            float arc = 4 * t * (1 - t);
+            float airborne = p.y + arc * Mathf.Min(span * .11f, SeaPower.Utils.heightInMeterToUnity(5));
+            float floating = Mathf.Max(AsternHose.Water(p), p.y - arc * span * .75f);
+            p.y = Mathf.Lerp(airborne, floating, settle);
+            messenger[i] = p;
+        }
+        binding.Visible = false;
+        tube.Visible = flight > 0 && span > SeaPower.Utils.heightInMeterToUnity(.15f);
+        if (tube.Visible) tube.Set(messenger);
+    }
     internal void Destroy()
     {
         binding.Destroy();
