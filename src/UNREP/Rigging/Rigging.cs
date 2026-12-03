@@ -1,0 +1,297 @@
+using System.Collections;
+using HarmonyLib;
+using SeaPower;
+using UnityEngine;
+using UnrepRigging.Vertrep;
+
+namespace UnrepRigging;
+
+[HarmonyPatch(typeof(SceneCreator), "LoadMission")]
+internal static class MissionRigging
+{
+    private static void Postfix(ref IEnumerator __result) => __result = FinishLoad(__result);
+
+    private static IEnumerator FinishLoad(IEnumerator original)
+    {
+        while (original.MoveNext()) yield return original.Current;
+        try { Attach(Singleton<SceneCreator>.Instance); }
+        catch (Exception ex) { Debug.LogError($"[UNREP rigging] Could not rig scenario: {ex}"); }
+    }
+
+    private static void Attach(SceneCreator scene)
+    {
+        const string section = "UNREPRigging";
+        var ini = scene.MissionIni;
+        if (ini?.doesSectionExist(section) != true) return;
+        Vessel? Ship(string key) => scene.ObjectsByPvKey.TryGetValue(ini.readValue(section, key, ""), out var ship)
+            ? ship as Vessel : null;
+        var supplier = Ship("Supplier");
+        var receiver = Ship("Receiver");
+        if (supplier == null || receiver == null || supplier == receiver)
+            throw new InvalidOperationException("Supplier and Receiver must name two different vessel sections.");
+        for (int i = 1; i <= ini.readValue(section, "NumberOfLines", 0); i++)
+        {
+            string key = $"UNREPLine{i}";
+            ShipStation Station(Vessel ship, string role) => new(ship,
+                ini.readValue(key, role + "Station", ""), ini, key, role);
+            MakeLine(supplier, receiver, Station(supplier, "Supplier"), Station(receiver, "Receiver"),
+                ini.readValue(key, "Type", ""), ini, key);
+        }
+    }
+
+    internal static RiggedLine? MakeLine(Vessel supplier, Vessel receiver, ShipStation from, ShipStation to,
+        string kind, IniHandler? ini = null, string key = "UNREP transfer")
+    {
+        float sag = from.Field("SagMeters", "SagMeters").Number(1);
+        float diameter = from.Field("DiameterMeters", "DiameterMeters").Number(0.1f);
+        if (kind is not ("Wire" or "Hose" or "SuspendedHose") || !Finite(sag) || sag < 0 || !Finite(diameter) || diameter <= 0)
+        {
+            Debug.LogWarning($"[UNREP rigging] Invalid fittings or line settings in [{key}].");
+            return null;
+        }
+        bool showHose = ini?.readValue(key, "ShowHose", true) ?? true;
+        if (kind == "Hose" && !showHose) return null;
+        var cable = Singleton<ResourceLoader>.Instance
+            .getGameObjectResource("effects/ships/emitters/Towed_Array_Line_Thin", true)
+            ?.GetComponentInChildren<LineRenderer>(true)?.sharedMaterial;
+        if (cable == null) return null;
+        var rig = supplier.gameObject.AddComponent<RiggedLine>();
+        try
+        {
+            float Seconds(string name, float fallback)
+            {
+                float value = from.Field(name, name).Number(fallback);
+                return Finite(value) && value >= 0 ? value : throw new ArgumentException(name);
+            }
+            rig.Connect(from.Guide(), to.Guide(), sag, diameter, kind, cable,
+                kind == "Hose" ? 0 : Seconds("CableTravelSeconds", 2), Seconds("HosePayoutSeconds", 10));
+            if (kind == "SuspendedHose" && showHose) rig.HangHose(ini, key, from, to, cable);
+            if (kind == "Hose" && showHose)
+            {
+                rig.HideStowedHose(from);
+                rig.HideStowedHose(to);
+            }
+            return rig;
+        }
+        catch (Exception ex)
+        {
+            UnityEngine.Object.Destroy(rig);
+            Debug.LogWarning($"[UNREP rigging] Skipped [{key}]: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+}
+
+internal readonly struct Fitting(Vessel ship, Transform? mesh, Vector3 offset)
+{
+    internal Vessel Ship { get; } = ship;
+    internal Vector3 Position => mesh != null ? mesh.TransformPoint(offset) : Ship.transform.position + Ship.transform.rotation * offset;
+    internal Fitting At(Vector3 metres) => new(Ship, mesh, metres * Utils.heightInMeterToUnity(1));
+    internal static Fitting Read(Vessel ship, Vector3 metres, string meshName)
+    {
+        Transform? frame = null;
+        if (meshName.Length > 0)
+        {
+            frame = ship.GetComponentsInChildren<MeshFilter>(true)
+                .FirstOrDefault(filter => filter.sharedMesh != null && filter.sharedMesh.name == meshName)?.transform;
+            if (frame == null) throw new ArgumentException($"Missing fitting mesh {meshName} on {ship._sectionName}");
+        }
+        return new(ship, frame, metres * Utils.heightInMeterToUnity(1));
+    }
+}
+
+internal class RiggedLine : MonoBehaviour
+{
+    private readonly Vector3[] points = new Vector3[33];
+    private readonly Vector3[] display = new Vector3[33];
+    private Vector3[]? releasedGuide;
+    private Quaternion lastRotation;
+    private double connectedAt, releasedAt;
+    private float cableSeconds, payoutSeconds, recoverySpeed, recoverySeconds, stowedDrop;
+    private ShipStation? stowedSupplier, stowedReceiver;
+    private Fitting supplier, receiver;
+    private float sag;
+    private HoseTube? tube;
+    private Material? ownedMaterial;
+    private SuspendedHose? hanging;
+    private readonly List<Action> restoreStowed = [];
+    private static readonly float Unit = Utils.heightInMeterToUnity(1);
+
+    internal void Connect(Fitting from, Fitting to, float sagMeters,
+        float diameterMeters, string kind, Material cable, float cableTravel, float hosePayout)
+    {
+        supplier = from;
+        receiver = to;
+        sag = sagMeters * Unit;
+        cableSeconds = cableTravel;
+        payoutSeconds = hosePayout;
+        connectedAt = GameTime.missionElapsedTime;
+        var material = kind == "Hose" ? HoseTube.RubberMaterial(cable) : cable;
+        if (material != cable) ownedMaterial = material;
+        float spanMeters = Vector3.Distance(from.Position, to.Position) / Unit;
+        tube = new HoseTube(transform, material, points.Length, diameterMeters * Unit / 2, spanMeters / (points.Length - 1));
+        Draw();
+        Debug.Log($"[UNREP rigging] Drew {kind} between {from.Ship._sectionName} and {to.Ship._sectionName}, span {spanMeters:F1} m.");
+    }
+
+    internal void HangHose(IniHandler? ini, string section, ShipStation from, ShipStation to, Material cable)
+    {
+        float Metres(string key, float fallback)
+        {
+            float value = from.Field(key, key).Number(fallback);
+            return value > 0 && !float.IsInfinity(value) ? value * Unit : throw new ArgumentException(key);
+        }
+        int loops = from.Field("HoseLoopCount", "HoseLoopCount").Count(4);
+        if (loops is < 1 or > 64) throw new ArgumentOutOfRangeException("HoseLoopCount");
+        float drop = Metres("HookLengthMeters", 0.6f), hookRadius = Metres("HookDiameterMeters", 0.06f) / 2;
+        float depth = Metres("LoopSagMeters", 1.5f), hoseRadius = Metres("HoseDiameterMeters", 0.3f) / 2;
+        float Payout(ShipStation station)
+        {
+            float metres = station.Field("HoseLengthMeters").Number(0);
+            return float.IsFinite(metres) && metres >= 0 ? metres * Unit : throw new ArgumentException("HoseLengthMeters");
+        }
+        float length = ini?.doesKeyExist(section, "HoseLengthMeters") == true ? Metres("HoseLengthMeters", 0) : Payout(from) + Payout(to);
+        recoverySpeed = Metres("HoseRecoveryMetersPerSecond", 1.5f);
+        var inlet = from.DeckPath(supplier);
+        var outlet = to.DeckPath(receiver);
+        var rubber = HoseTube.RubberMaterial(cable);
+        if (rubber != cable) ownedMaterial = rubber;
+        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius, length, inlet, outlet);
+        stowedSupplier = from;
+        stowedReceiver = to;
+    }
+
+    internal void HideStowedHose(ShipStation station, bool supplierSide = false)
+    {
+        if (station.HideStowed(supplierSide ? supplier.Position : receiver.Position, out float drop) is not { } restore) return;
+        restoreStowed.Add(restore);
+        if (supplierSide) stowedDrop = drop;
+    }
+
+    internal bool OnReceiver(Vessel ship) => receiver.Ship == ship && hanging != null && releasedGuide == null;
+    internal bool Connected => releasedGuide == null && hanging?.Received == true;
+    internal bool Releasing => releasedGuide != null;
+
+    internal void Disconnect(string reason)
+    {
+        if (releasedGuide != null) return;
+        if (stowedSupplier != null || hanging == null || supplier.Ship == null || receiver.Ship == null)
+        {
+            Destroy(this);
+            return;
+        }
+        releasedGuide = (Vector3[])display.Clone();
+        releasedAt = GameTime.missionElapsedTime;
+        recoverySeconds = Mathf.Max(0.1f, hanging.BeginRecovery(supplier.Ship, receiver.Ship, stowedDrop) / recoverySpeed);
+        Debug.Log($"[UNREP rigging] {reason} Receiving fitting released. Haul-in takes {recoverySeconds:F1} s after the drop.");
+    }
+
+    private void LateUpdate()
+    {
+        if (tube == null) return;
+        if (supplier.Ship == null || supplier.Ship.IsDestroyed ||
+            (releasedGuide == null && (receiver.Ship == null || receiver.Ship.IsDestroyed))) Destroy(this);
+        else
+        {
+            try { Draw(); }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[UNREP rigging] Could not animate rig: {ex.Message}");
+                Destroy(this);
+            }
+        }
+    }
+
+    private void Draw()
+    {
+        double now = GameTime.missionElapsedTime;
+        if (releasedGuide != null)
+        {
+            float time = (float)(now - releasedAt);
+            float recovered = Mathf.Clamp01((time - 3) / recoverySeconds);
+            var pose = new ReleasePose(releasedGuide[0], lastRotation, supplier);
+            hanging!.DrawReleased(pose, supplier.Ship.UnityVelocityVector, time, recovered, releasedGuide, display);
+            tube!.Set(display);
+            if (recovered >= 1)
+            {
+                Debug.Log($"[UNREP rigging] Hose stowed with {hanging.RemainingDrop / Unit:F1} m hanging. Hull contact corrections: {hanging.HullContacts}.");
+                Destroy(this);
+            }
+            return;
+        }
+
+        float elapsed = (float)(now - connectedAt);
+        var start = supplier.Position;
+        var end = receiver.Position;
+        SampleCurve(start, end, sag, points);
+        if (elapsed < cableSeconds)
+        {
+            float progress = Mathf.Clamp01(elapsed / cableSeconds);
+            float tip = Mathf.Min(1, progress / 0.75f);
+            float settle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.75f, 1, progress));
+            float arch = Mathf.Min(Vector3.Distance(start, end) * 0.14f, 8 * Unit);
+            for (int i = 0; i < display.Length; i++)
+            {
+                float t = tip * i / (display.Length - 1);
+                var airborne = Vector3.Lerp(start, end, t) + Vector3.up * (arch * 4 * t * (1 - t));
+                display[i] = Vector3.Lerp(airborne, points[i], settle);
+            }
+            tube!.Visible = tip > 0;
+        }
+        else
+        {
+            float payout = payoutSeconds == 0 ? 1 : Mathf.Clamp01((elapsed - cableSeconds) / payoutSeconds);
+            if (hanging != null && payout > 0)
+            {
+                if (!hanging.Draw(points, payout))
+                {
+                    Disconnect("Out of hose.");
+                    return;
+                }
+                if (stowedSupplier != null)
+                {
+                    HideStowedHose(stowedSupplier, true);
+                    stowedSupplier = null;
+                    Debug.Log("[UNREP rigging] Guide across. Paying out hose.");
+                }
+                if (hanging.Received && stowedReceiver != null)
+                {
+                    HideStowedHose(stowedReceiver);
+                    stowedReceiver = null;
+                    Debug.Log($"[UNREP rigging] Hose connected at receiver: {hanging.Length / Unit:F1} m, including {hanging.CoilLength / Unit:F1} m on deck.");
+                }
+            }
+            points.CopyTo(display, 0);
+            tube!.Visible = true;
+        }
+        lastRotation = supplier.Ship.transform.rotation;
+        if (tube.Visible) tube.Set(display);
+    }
+
+    internal static void SampleCurve(Vector3 start, Vector3 end, float sag, Vector3[] result)
+    {
+        var delta = end - start;
+        float span = new Vector2(delta.x, delta.z).magnitude;
+        double a = 0, x0 = 0;
+        bool curved = sag > 0 && TransferMath.CatenaryFit(span, Math.Abs(delta.y), sag, out a, out x0);
+        float low = Math.Min(start.y, end.y);
+        result[0] = start;
+        result[^1] = end;
+        for (int i = 1; i < result.Length - 1; i++)
+        {
+            float t = i / (float)(result.Length - 1);
+            result[i] = start + t * delta;
+            if (curved) result[i].y = low + (float)TransferMath.CatenaryY(span * (delta.y >= 0 ? t : 1 - t), a, x0, sag);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        tube?.Destroy();
+        hanging?.Destroy();
+        restoreStowed.ForEach(restore => restore());
+        if (ownedMaterial != null) Destroy(ownedMaterial);
+    }
+}

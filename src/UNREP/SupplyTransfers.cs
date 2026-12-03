@@ -63,6 +63,7 @@ internal class SupplyTransfer(Vessel source, Vessel target)
     {
         if (Finished) return;
         ending = true;
+        Station?.Hose?.Disconnect();
         outcome = "Cancelled";
         if (Station == null) { Finished = true; State = outcome; }
     }
@@ -77,6 +78,8 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         { Release(); State = "Ship unavailable"; return; }
         if (!ending && !Supplies.Any(plan => plan.Runnable)) { ending = true; outcome = "Complete"; }
         Station ??= new(this);
+        if (Station.Hose?.BrokeAway == true) { ending = true; outcome = "Hose parted"; }
+        if (ending) Station.Hose?.Disconnect();
         bool onStation = Station.Update(ending, seconds);
         if (Station.Released) { Release(); State = ending && !Station.Failed ? outcome : Station.State; return; }
         if (!onStation || ending) { Current = null; credit = 0; State = Station.State; return; }
@@ -87,6 +90,11 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         if (Current != plan) credit = 0;
         Current = plan;
         var stock = plan.Stock;
+        if (Station.Hose is { } hose)
+        {
+            if (stock.Category != "Fuel") hose.Disconnect();
+            else if (!hose.Connect()) { credit = 0; State = "Connecting fuel hose"; return; }
+        }
         double rate = stock.Unit == "kg" ? SupplySettings.KgPerSecond
             : stock.Unit == "points" ? SupplySettings.PointsPerSecond : SupplySettings.ItemsPerSecond;
         credit += seconds * rate;
