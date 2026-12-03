@@ -22,17 +22,7 @@ internal class HullEdge
         ship = vessel.transform;
         Refresh();
         margin = local.MultiplyVector(ship.right * radius).magnitude;
-        var ini = vessel.VP.Simple?._ini;
-        var models = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in new[] { ini?.readValue("Models", "ResourcesMesh", "", performLogging: false),
-            ini?.readValue("Models", "AssetBundleMesh", "", performLogging: false), Path.GetFileNameWithoutExtension(vessel.VP._objectIniName) })
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                models.Add(name);
-                models.Add(name + "_deck");
-            }
-        var meshes = vessel.GetComponentsInChildren<MeshFilter>(true)
-            .Where(f => f.sharedMesh != null && f.sharedMesh.isReadable && models.Contains(f.sharedMesh.name))
+        var meshes = SurfaceMeshes(vessel)
             .Select(f =>
             {
                 var matrix = local * f.transform.localToWorldMatrix;
@@ -81,6 +71,21 @@ internal class HullEdge
                         }
                     }
         Available = true;
+    }
+
+    internal static IEnumerable<MeshFilter> SurfaceMeshes(Vessel vessel)
+    {
+        var ini = vessel.VP.Simple?._ini;
+        var models = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in new[] { ini?.readValue("Models", "ResourcesMesh", "", performLogging: false),
+            ini?.readValue("Models", "AssetBundleMesh", "", performLogging: false), Path.GetFileNameWithoutExtension(vessel.VP._objectIniName) })
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                models.Add(name);
+                models.Add(name + "_deck");
+            }
+        return vessel.GetComponentsInChildren<MeshFilter>(true)
+            .Where(f => f.sharedMesh != null && f.sharedMesh.isReadable && models.Contains(f.sharedMesh.name));
     }
 
     private int Index(float z) => Mathf.Clamp((int)((z - stern) / (bow - stern) * slices.Length), 0, slices.Length - 1);

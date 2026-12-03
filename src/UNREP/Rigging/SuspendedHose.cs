@@ -22,6 +22,8 @@ internal class SuspendedHose
     private int priorCount;
     private float poseInterval;
     private readonly Vector3[] supports;
+    private readonly float[] deployedChords;
+    private readonly PayoutDeck supplyDeck, receivingDeck;
     internal float CoilLength { get; private set; }
     private int pointCount, fixedPoints;
     private Vector3[]? fallingPoints;
@@ -71,7 +73,8 @@ internal class SuspendedHose
     }
 
     internal SuspendedHose(Transform parent, Material cable, Material rubber, Vector3[] guide, int loops,
-        float drop, float hookRadius, float depth, float hoseRadius, float targetLength, float breakawaySlack, Fitting[] inlet, Fitting[] outlet, HoseSurface? surface)
+        float drop, float hookRadius, float depth, float hoseRadius, float targetLength, float breakawaySlack,
+        Fitting supplierHook, Fitting receiverHook, Fitting[] inlet, Fitting[] outlet, HoseSurface? surface)
     {
         this.drop = drop;
         diameter = 2 * hoseRadius;
@@ -83,8 +86,11 @@ internal class SuspendedHose
         dragPerMetre = airDensity * dragCoefficient / (Mathf.PI * filledHoseDensity * (hoseRadius / unit));
         this.inlet = inlet;
         this.outlet = outlet;
+        supplyDeck = new(supplierHook, inlet, receiverHook.Position, drop + depth, hoseRadius);
+        receivingDeck = new(receiverHook, outlet, supplierHook.Position, drop + depth, hoseRadius);
         lengths = new float[guide.Length];
         supports = new Vector3[loops + 1];
+        deployedChords = new float[loops];
         int DeckSteps(Fitting[] path) => path.Length == 0 ? 0 : StepsPerLoop + path.Length - 1;
         points = new Vector3[StepsPerLoop * loops + DeckSteps(inlet) + DeckSteps(outlet) + 1];
         priorPoints = new Vector3[points.Length];
@@ -96,7 +102,7 @@ internal class SuspendedHose
         hose = new(parent, rubber, points.Length, hoseRadius, textureLength / (unit * (points.Length - 1)), surface);
     }
 
-    // The leading trolley crosses first. The other hooks leave the supplier one bay apart.
+    // The hooks begin bunched at the supplier. Each bay keeps its share of the hose as it opens.
     internal bool Draw(Vector3[] guide, float payout)
     {
         double now = SeaPower.GameTime.missionElapsedTime;
@@ -104,9 +110,12 @@ internal class SuspendedHose
         previousTime = now;
         for (int i = 1; i < guide.Length; i++) lengths[i] = lengths[i - 1] + Vector3.Distance(guide[i - 1], guide[i]);
         float betweenHooks = 0;
+        supplyDeck.Refresh();
+        receivingDeck.Refresh();
+        float travel = lengths[^1] * receivingDeck.TravelFraction(guide[0], guide[^1], drop);
         PlaceSupports(1, false);
         var firstHook = guide[0] + Vector3.down * drop;
-        var lastHook = guide[^1] + Vector3.down * drop;
+        var lastHook = supports[^1];
         var start = inlet.Length > 0 ? inlet[^1].Position : firstHook;
         var end = outlet.Length > 0 ? outlet[^1].Position : lastHook;
         float feed = Vector3.Distance(start, firstHook), tail = Vector3.Distance(lastHook, end);
@@ -139,10 +148,11 @@ internal class SuspendedHose
         {
             float chord = Vector3.Distance(supports[i - 1], supports[i]);
             if (chord <= 1e-7f) continue;
-            float length = betweenHooks > 0 ? available * chord / betweenHooks : 0;
+            float length = betweenHooks > 0 ? available * deployedChords[i - 1] / betweenHooks : 0;
             if (targetLength > 0) SampleLength(supports[i - 1], supports[i], Mathf.Max(chord, length), loop);
             else RiggedLine.SampleCurve(supports[i - 1], supports[i], depth, loop);
             swings[i - 1].Apply(loop, dt, unit, wind, dragPerMetre);
+            LimitSag(supports[i - 1], supports[i], supplyDeck, receivingDeck);
             CopySegment();
         }
         if (lower > 0) Append(supports[^1], Vector3.Lerp(supports[^1], end, lower), tail * leadScale * lower);
@@ -161,20 +171,26 @@ internal class SuspendedHose
             for (int i = 0; i < hooks.Length; i++)
             {
                 float fraction = Mathf.Max(0, progress - (hooks.Length - 1 - i) / (float)(hooks.Length - 1));
-                float distance = lengths[^1] * fraction;
+                float distance = travel * fraction;
+                // Keep the folded loops side by side with a clear gap between the hoses.
+                if (render) distance = Mathf.Max(distance, i * Mathf.Min(3 * diameter, travel / (hooks.Length - 1)));
                 while (segment < lengths.Length - 1 && distance > lengths[segment]) segment++;
                 float t = Mathf.InverseLerp(lengths[segment - 1], lengths[segment], distance);
                 hook[0] = Vector3.Lerp(guide[segment - 1], guide[segment], t);
                 hook[1] = hook[0] + Vector3.down * drop;
+                supports[i] = hook[1];
                 if (!render)
                 {
-                    if (i > 0) betweenHooks += Vector3.Distance(previous, hook[1]);
+                    if (i > 0)
+                    {
+                        deployedChords[i - 1] = Vector3.Distance(previous, hook[1]);
+                        betweenHooks += deployedChords[i - 1];
+                    }
                     previous = hook[1];
                     continue;
                 }
-                supports[i] = hook[1];
-                hooks[i].Visible = i == 0 || fraction > 0;
-                if (hooks[i].Visible) hooks[i].Set(hook);
+                hooks[i].Visible = true;
+                hooks[i].Set(hook);
             }
         }
 
@@ -188,6 +204,26 @@ internal class SuspendedHose
             loop.CopyTo(points, at);
             at += StepsPerLoop;
         }
+    }
+
+    private void LimitSag(Vector3 start, Vector3 end, PayoutDeck supply, PayoutDeck receiver)
+    {
+        var across = end - start;
+        across.y = 0;
+        if (across.sqrMagnitude < 1e-12f) return;
+        var along = across / across.sqrMagnitude;
+        float Sag(Vector3 p) => Mathf.Max(0, Mathf.Lerp(start.y, end.y, Vector3.Dot(p - start, along)) - p.y);
+
+        float trim = 0;
+        for (int i = 1; i < StepsPerLoop; i++)
+        {
+            var p = loop[i];
+            float lift = Mathf.Max(supply.LiftToClear(p), receiver.LiftToClear(p));
+            if (lift > 0) trim = Mathf.Max(trim, lift / Mathf.Max(1e-7f, Sag(p)));
+        }
+        if (trim <= 0) return;
+        trim = Mathf.Min(trim, 1);
+        for (int i = 1; i < StepsPerLoop; i++) loop[i].y += trim * Sag(loop[i]);
     }
 
     internal void DrawReleased(ReleasePose pose, Vector3 shipVelocity, float age, float recovered,
