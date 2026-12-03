@@ -9,9 +9,8 @@ In **Sacramento and Spruance underway**, both ships steam north in sea state 3.
 The supplier sends the guide across first, then pays the hose out on sliding hooks.
 The leading hook reaches the receiving ship and lowers the hose to its fitting.
 Each hanging loop swings around its two hooks as the fittings move. Damping
-settles the swing, and the coil stays on deck. The loops feel Sea Power's wind relative to their moving hooks. If the ships separate beyond
-the available hose length, the receiving end lets go. The loose rig recoils and drops
-into the water. The loose hose follows the waves and trails the supplier as it moves.
+settles the swing, and the coil stays on deck. The loops feel Sea Power's wind relative to their moving hooks. When the ships draw apart, the receiving end releases while the hose still has slack.
+The free end drops into the water and trails the moving supplier.
 The hose bears against both hulls as it trails aft. After three seconds the supplier starts hauling it aboard. The deck lead comes in last.
 
 A mission selects the two vessel sections in `[UNREPRigging]`. Each
@@ -24,9 +23,14 @@ SupplierStation=UNREPStarboard
 ReceiverStation=UNREPPort
 ```
 
-Define named stations in the vessel INI or a vessel extension. Files named `<vessel>_unrep_rigging.ini` hold the stock
-fittings with `#!extend vessels/usn_aoe_sacramento.ini` and
-`#!extend vessels/usn_dd_spruance.ini`. A vessel can have multiple stations per
+All 233 powered stock surface vessels have receiving points on both sides.
+Sacramento, Boris Chilikin and Kilauea have animated supplier stations. Most
+receiving points are approximations sampled from the stock hull mesh. A ship with
+its own supply rig can define separate receiving fittings in `[UNREPReceivePort]` and
+`[UNREPReceiveStarboard]`. Its own hose stays stowed while it receives fuel.
+
+Define named stations in the vessel INI or a `<vessel>_unrep_rigging.ini`
+extension targeting the stock vessel. A vessel can have multiple stations per
 side. Explicit mission settings such as `SupplierFitting` and `ReceiverFitting`
 take precedence over vessel settings.
 
@@ -37,12 +41,14 @@ take precedence over vessel settings.
   an offset in metres from `DeckFitting`, separated by `|`. The last point
   connects to the outer hook. Sacramento follows the stock hose footprint
   so the rendered coil lines up with the deck texture.
-- Each station contributes its own `HoseLengthMeters`. A receiving point can
-  contribute zero. A mission can specify a total in `[UNREPLineN]`. The deck
+- Queued transfers use the supplier station's `HoseLengthMeters`. Omit it to
+  make a receive-only station. Scripted lines can draw hose from both ships
+  or specify a total in `[UNREPLineN]`. The deck
   coils and leads consume part of this length. The rest hangs from the guide.
   Without a length, `LoopSagMeters` sets the depth of each loop.
-- `AlongsideSeparationNm` sets the distance between ship centres for a fitted fuel station. Sacramento uses 0.05 nmi.
-- `HoseRecoveryMetersPerSecond` sets the breakaway haul-in speed (default 1.5 m/s).
+- `AlongsideSeparationNm` sets the preferred distance between ship centres. Sacramento uses 0.05 nmi. Wider hulls take extra spacing for collision clearance.
+- Cancelling a transfer holds the receiver alongside while the supplier takes the hose back along the guide. The ships separate once the guide is stowed.
+- `HoseBreakawaySlackMeters` sets the slack to keep when the ships are drawing apart (default 10 m, capped at 20% of hose length). On a forced breakaway the receiving end drops. `HoseRecoveryMetersPerSecond` sets the haul-in speed (default 1.5 m/s).
 - `CableTravelSeconds` (default 2) sets the time to send and tension the guide.
   `HosePayoutSeconds` (default 10) sets the time to run out and connect the hose.
   Both use mission time. Set either to zero to skip that stage.

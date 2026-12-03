@@ -109,6 +109,8 @@ internal class RiggedLine : MonoBehaviour
     private Vector3[]? releasedGuide;
     private Quaternion lastRotation;
     private double connectedAt, releasedAt;
+    private double? returnStarted;
+    private float returnFrom, returnRate;
     private float cableSeconds, payoutSeconds, recoverySpeed, recoverySeconds, stowedDrop;
     private ShipStation? stowedSupplier, stowedReceiver;
     private Fitting supplier, receiver;
@@ -152,13 +154,16 @@ internal class RiggedLine : MonoBehaviour
             float metres = station.Field("HoseLengthMeters").Number(0);
             return float.IsFinite(metres) && metres >= 0 ? metres * Unit : throw new ArgumentException("HoseLengthMeters");
         }
-        float length = ini?.doesKeyExist(section, "HoseLengthMeters") == true ? Metres("HoseLengthMeters", 0) : Payout(from) + Payout(to);
+        float length = ini?.doesKeyExist(section, "HoseLengthMeters") == true ? Metres("HoseLengthMeters", 0)
+            : Payout(from) + (ini == null ? 0 : Payout(to));
         recoverySpeed = Metres("HoseRecoveryMetersPerSecond", 1.5f);
         var inlet = from.DeckPath(supplier);
         var outlet = to.DeckPath(receiver);
         var rubber = HoseTube.RubberMaterial(cable);
         if (rubber != cable) ownedMaterial = rubber;
-        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius, length, inlet, outlet);
+        float slack = from.Field("HoseBreakawaySlackMeters", "HoseBreakawaySlackMeters").Number(10);
+        if (!float.IsFinite(slack) || slack < 0) throw new ArgumentException("HoseBreakawaySlackMeters");
+        hanging = new SuspendedHose(transform, cable, rubber, points, loops, drop, hookRadius, depth, hoseRadius, length, slack * Unit, inlet, outlet);
         stowedSupplier = from;
         stowedReceiver = to;
     }
@@ -171,8 +176,19 @@ internal class RiggedLine : MonoBehaviour
     }
 
     internal bool OnReceiver(Vessel ship) => receiver.Ship == ship && hanging != null && releasedGuide == null;
-    internal bool Connected => releasedGuide == null && hanging?.Received == true;
+    internal bool Connected => !Returning && releasedGuide == null && hanging?.Received == true;
+    internal bool Returning => returnStarted.HasValue;
     internal bool Releasing => releasedGuide != null;
+
+    internal void RecoverAlongGuide()
+    {
+        if (Returning || Releasing) return;
+        returnStarted = GameTime.missionElapsedTime;
+        returnFrom = Mathf.Clamp((float)(returnStarted.Value - connectedAt), 0, cableSeconds + payoutSeconds);
+        float travel = (hanging?.Length ?? 0) / Mathf.Max(recoverySpeed, 1e-6f);
+        returnRate = travel > 0 && payoutSeconds > 0 ? Mathf.Min(1, payoutSeconds / travel) : 1;
+        Debug.Log("[UNREP rigging] Returning hose along the guide.");
+    }
 
     internal void Disconnect(string reason)
     {
@@ -210,7 +226,10 @@ internal class RiggedLine : MonoBehaviour
         if (releasedGuide != null)
         {
             float time = (float)(now - releasedAt);
-            float recovered = Mathf.Clamp01((time - 3) / recoverySeconds);
+            float winchTime = Mathf.Max(0, time - 3);
+            const float ramp = 2;
+            float paidInTime = winchTime < ramp ? 0.5f * winchTime * winchTime / ramp : winchTime - ramp * 0.5f;
+            float recovered = Mathf.Clamp01(paidInTime / recoverySeconds);
             var pose = new ReleasePose(releasedGuide[0], lastRotation, supplier);
             hanging!.DrawReleased(pose, supplier.Ship.UnityVelocityVector, time, recovered, releasedGuide, display);
             tube!.Set(display);
@@ -223,20 +242,40 @@ internal class RiggedLine : MonoBehaviour
         }
 
         float elapsed = (float)(now - connectedAt);
+        if (returnStarted is double began)
+        {
+            float time = (float)(now - began);
+            float wind = Mathf.Max(0, returnFrom - cableSeconds);
+            float windSeconds = wind / returnRate;
+            elapsed = time < windSeconds ? returnFrom - time * returnRate : Mathf.Min(returnFrom, cableSeconds) - (time - windSeconds);
+            if (elapsed <= 0)
+            {
+                Debug.Log("[UNREP rigging] Hose and guide stowed.");
+                Destroy(this);
+                return;
+            }
+        }
         var start = supplier.Position;
         var end = receiver.Position;
         SampleCurve(start, end, sag, points);
         if (elapsed < cableSeconds)
         {
             float progress = Mathf.Clamp01(elapsed / cableSeconds);
-            float tip = Mathf.Min(1, progress / 0.75f);
-            float settle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.75f, 1, progress));
+            if (Returning && hanging != null) hanging.Hide();
+            float tip = Returning ? progress : Mathf.Min(1, progress / 0.75f);
+            float settle = Returning ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.75f, 1, progress));
             float arch = Mathf.Min(Vector3.Distance(start, end) * 0.14f, 8 * Unit);
             for (int i = 0; i < display.Length; i++)
             {
                 float t = tip * i / (display.Length - 1);
                 var airborne = Vector3.Lerp(start, end, t) + Vector3.up * (arch * 4 * t * (1 - t));
-                display[i] = Vector3.Lerp(airborne, points[i], settle);
+                if (Returning)
+                {
+                    float index = t * (points.Length - 1);
+                    int j = Mathf.Min((int)index, points.Length - 2);
+                    display[i] = Vector3.Lerp(points[j], points[j + 1], index - j);
+                }
+                else display[i] = Vector3.Lerp(airborne, points[i], settle);
             }
             tube!.Visible = tip > 0;
         }
@@ -247,7 +286,7 @@ internal class RiggedLine : MonoBehaviour
             {
                 if (!hanging.Draw(points, payout))
                 {
-                    Disconnect("Out of hose.");
+                    Disconnect($"Hose at breakaway limit ({hanging.SlackMetres:F1} m slack).");
                     return;
                 }
                 if (stowedSupplier != null)

@@ -23,12 +23,16 @@ internal class HullEdge
         Refresh();
         margin = local.MultiplyVector(ship.right * radius).magnitude;
         var ini = vessel.VP.Simple?._ini;
-        string model = ini?.readValue("Models", "AssetBundleMesh", "", performLogging: false) ?? "";
-        if (model.Length == 0) model = Path.GetFileNameWithoutExtension(vessel.VP._objectIniName);
+        var models = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in new[] { ini?.readValue("Models", "ResourcesMesh", "", performLogging: false),
+            ini?.readValue("Models", "AssetBundleMesh", "", performLogging: false), Path.GetFileNameWithoutExtension(vessel.VP._objectIniName) })
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                models.Add(name);
+                models.Add(name + "_deck");
+            }
         var meshes = vessel.GetComponentsInChildren<MeshFilter>(true)
-            .Where(f => f.sharedMesh != null && f.sharedMesh.isReadable &&
-                (string.Equals(f.sharedMesh.name, model, StringComparison.OrdinalIgnoreCase)
-                 || string.Equals(f.sharedMesh.name, model + "_deck", StringComparison.OrdinalIgnoreCase)))
+            .Where(f => f.sharedMesh != null && f.sharedMesh.isReadable && models.Contains(f.sharedMesh.name))
             .Select(f =>
             {
                 var matrix = local * f.transform.localToWorldMatrix;

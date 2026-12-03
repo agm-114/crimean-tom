@@ -216,12 +216,18 @@ internal class AlongsideStation(SupplyTransfer job)
     }
 
     private void ResetProgress() { bestError = float.MaxValue; stalledSeconds = 0; }
-    internal void Release() { Hose?.Disconnect(); receiver?.Restore(); Released = true; }
+    internal void Release() { Hose?.ReturnAlongGuide(); receiver?.Restore(); Released = true; }
 }
 
 [HarmonyPatch(typeof(ObjectCollisionAvoidance), nameof(ObjectCollisionAvoidance.UnitToAvoid), MethodType.Setter)]
 internal static class AlongsideClearance
 {
+    private const float HullMarginNm = 0.015f;
+    // Keep a steering margin beyond the point where collision avoidance takes over.
+    internal static float ParallelSeparationNm(Vessel supplier, Vessel receiver) =>
+        (supplier.Compartments.getBounds().size.x + receiver.Compartments.getBounds().size.x) / (2 * 27.559496f)
+        + 2 * HullMarginNm;
+
     internal static bool StationClear(Vessel source, Vessel receiver, float lateralNm)
     {
         Vector3 station = source.transform.position + source.transform.right * (lateralNm * 27.559496f);
@@ -278,7 +284,7 @@ internal static class AlongsideClearance
     }
     private static float Clearance(Vector3 axis, float size, ObjectBase other, Vector3 hull) =>
         (size + Math.Abs(Vector3.Dot(other.transform.right, axis)) * hull.x
-            + Math.Abs(Vector3.Dot(other.transform.forward, axis)) * hull.z) / 2 + 0.015f * 27.559496f;
+            + Math.Abs(Vector3.Dot(other.transform.forward, axis)) * hull.z) / 2 + HullMarginNm * 27.559496f;
 }
 
 internal static class SupplySpeedLimits
