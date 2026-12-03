@@ -21,6 +21,8 @@ internal readonly struct IniField(IniHandler? ini, string section, string key)
 internal class ShipStation(Vessel ship, string section, IniHandler? mission = null, string line = "", string role = "")
 {
     private readonly IniHandler? vessel = ship.VP.Simple?._ini;
+    private Fitting? loadedDeck;
+    internal bool HasFitting => Field("Fitting").Exists || Field("UseLoadedDeckEdge").Exists;
 
     internal IniField Field(string key, string? scenarioKey = null)
     {
@@ -29,10 +31,18 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
             ? new IniField(vessel, section, key) : local;
     }
 
-    internal Fitting Guide() => Fitting.Read(ship, Field("Fitting").Vector(), Field("FittingMesh").Text());
+    internal Fitting Guide()
+    {
+        string mesh = Field("FittingMesh").Text();
+        if (Field("Fitting").Exists) return Fitting.Read(ship, Field("Fitting").Vector(), mesh);
+        var side = Field("UseLoadedDeckEdge").Text();
+        loadedDeck ??= LoadedDeckEdge.Find(ship, mesh, side);
+        return loadedDeck.Value.Raised(1.5f);
+    }
 
     internal Fitting[] DeckPath(Fitting frame)
     {
+        if (loadedDeck is { } edge) return [edge];
         var deck = Field("DeckFitting");
         var coil = Field("DeckCoil").Text();
         if (!deck.Exists && coil.Length == 0) return [];

@@ -20,8 +20,8 @@ internal class TransferHose
         from = new(supplier, side > 0 ? "UNREPStarboard" : "UNREPPort");
         string facing = side > 0 ? "Port" : "Starboard";
         var receiving = new ShipStation(receiver, "UNREPReceive" + facing);
-        to = receiving.Field("Fitting").Exists ? receiving : new(receiver, "UNREP" + facing);
-        if (!from.Field("Fitting").Exists || !to.Field("Fitting").Exists || from.Field("HoseLengthMeters").Number(0) <= 0)
+        to = receiving.HasFitting ? receiving : new(receiver, "UNREP" + facing);
+        if (!from.Field("Fitting").Exists || !to.HasFitting || from.Field("HoseLengthMeters").Number(0) <= 0)
             return;
         float spacing = from.Field("AlongsideSeparationNm").Number((float)UNREP.SupplySettings.StationNm);
         SeparationNm = Mathf.Max(spacing, UNREP.AlongsideClearance.ParallelSeparationNm(supplier, receiver));

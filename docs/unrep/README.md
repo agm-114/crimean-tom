@@ -23,9 +23,11 @@ SupplierStation=UNREPStarboard
 ReceiverStation=UNREPPort
 ```
 
-All 233 powered stock surface vessels have receiving points on both sides.
+**Kazbek astern hose** shows a stationary Kazbek paying hose over the stern to Spruance's bow. This scripted scenario demonstrates the hose animation. Orders in Supplies continue to use alongside stations.
+
+All 232 powered stock surface vessels have receiving points on both sides. EuroMod adds 283 receiver profiles and two animated suppliers, Teide and Montt. Four receivers require hulls supplied outside the EuroMod collection. See [vessel coverage](vessel-survey.md#euromod).
 Sacramento, Boris Chilikin and Kilauea have animated supplier stations. Most
-receiving points are approximations sampled from the stock hull mesh. A ship with
+receiving points are approximations sampled from the hull mesh. A ship with
 its own supply rig can define separate receiving fittings in `[UNREPReceivePort]` and
 `[UNREPReceiveStarboard]`. Its own hose stays stowed while it receives fuel.
 
