@@ -1,5 +1,13 @@
 # UNREP change notes
 
+## 0.2.3 unreleased
+
+- Corrected receiving points using visual cross-sections of all 232 powered vanilla surface hulls. The generator now distinguishes duplicate Unity mesh names by hull length and follows the hull plating to the deck.
+- Added receiving points for 283 EuroMod surface ships and animated the modeled supply hoses on Teide and Montt. Four hulls supplied separately use the loaded mesh for placement.
+- Added a two-ship Kazbek and Spruance mission showing a stern hose paying out across the water to the receiving bow.
+
+- Live checks delivered fuel on both sides of Teide and Montt, transferred from Sacramento to Mogami, and sampled both deck edges of a loaded Mogami mesh.
+
 ## 0.2.2 unreleased
 
 - Added receiving points on both sides of every powered vanilla surface-vessel definition. Sacramento, Boris Chilikin and Kilauea carry animated supplier rigs. A tanker or RAS role alone does not enable the animation.

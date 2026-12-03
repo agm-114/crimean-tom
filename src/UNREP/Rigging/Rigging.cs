@@ -44,13 +44,13 @@ internal static class MissionRigging
     {
         float sag = from.Field("SagMeters", "SagMeters").Number(1);
         float diameter = from.Field("DiameterMeters", "DiameterMeters").Number(0.1f);
-        if (kind is not ("Wire" or "Hose" or "SuspendedHose") || !Finite(sag) || sag < 0 || !Finite(diameter) || diameter <= 0)
+        if (kind is not ("Wire" or "Hose" or "SuspendedHose" or "AsternHose") || !Finite(sag) || sag < 0 || !Finite(diameter) || diameter <= 0)
         {
             Debug.LogWarning($"[UNREP rigging] Invalid fittings or line settings in [{key}].");
             return null;
         }
         bool showHose = ini?.readValue(key, "ShowHose", true) ?? true;
-        if (kind == "Hose" && !showHose) return null;
+        if (kind is ("Hose" or "AsternHose") && !showHose) return null;
         var cable = Singleton<ResourceLoader>.Instance
             .getGameObjectResource("effects/ships/emitters/Towed_Array_Line_Thin", true)
             ?.GetComponentInChildren<LineRenderer>(true)?.sharedMaterial;
@@ -89,6 +89,7 @@ internal readonly struct Fitting(Vessel ship, Transform? mesh, Vector3 offset)
     internal Vessel Ship { get; } = ship;
     internal Vector3 Position => mesh != null ? mesh.TransformPoint(offset) : Ship.transform.position + Ship.transform.rotation * offset;
     internal Fitting At(Vector3 metres) => new(Ship, mesh, metres * Utils.heightInMeterToUnity(1));
+    internal Fitting Raised(float metres) => new(Ship, mesh, offset + Vector3.up * Utils.heightInMeterToUnity(metres));
     internal static Fitting Read(Vessel ship, Vector3 metres, string meshName)
     {
         Transform? frame = null;
@@ -115,6 +116,7 @@ internal class RiggedLine : MonoBehaviour
     private ShipStation? stowedSupplier, stowedReceiver;
     private Fitting supplier, receiver;
     private float sag;
+    private bool astern, asternConnected;
     private HoseTube? tube;
     private Material? ownedMaterial;
     private SuspendedHose? hanging;
@@ -130,7 +132,8 @@ internal class RiggedLine : MonoBehaviour
         cableSeconds = cableTravel;
         payoutSeconds = hosePayout;
         connectedAt = GameTime.missionElapsedTime;
-        var material = kind == "Hose" ? HoseTube.RubberMaterial(cable) : cable;
+        astern = kind == "AsternHose";
+        var material = astern || kind == "Hose" ? HoseTube.RubberMaterial(cable) : cable;
         if (material != cable) ownedMaterial = material;
         float spanMeters = Vector3.Distance(from.Position, to.Position) / Unit;
         tube = new HoseTube(transform, material, points.Length, diameterMeters * Unit / 2, spanMeters / (points.Length - 1));
@@ -223,6 +226,11 @@ internal class RiggedLine : MonoBehaviour
     private void Draw()
     {
         double now = GameTime.missionElapsedTime;
+        if (astern)
+        {
+            DrawAstern(payoutSeconds <= 0 ? 1 : Mathf.Clamp01((float)(now - connectedAt) / payoutSeconds));
+            return;
+        }
         if (releasedGuide != null)
         {
             float time = (float)(now - releasedAt);
@@ -307,6 +315,30 @@ internal class RiggedLine : MonoBehaviour
         }
         lastRotation = supplier.Ship.transform.rotation;
         if (tube.Visible) tube.Set(display);
+    }
+
+    private void DrawAstern(float payout)
+    {
+        var start = supplier.Position;
+        var end = receiver.Position;
+        var ocean = Ceto.Ocean.Instance;
+        float span = Vector3.Distance(start, end);
+        float lead = Mathf.Min(12 * Unit, span * .23f);
+        for (int i = 0; i < display.Length; i++)
+        {
+            float t = payout * i / (display.Length - 1);
+            var p = Vector3.Lerp(start, end, t);
+            float water = (ocean == null ? 0 : ocean.QueryWaves(p.x, p.z)) + .08f * Unit;
+            float from = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(t * span / Mathf.Max(lead, Unit)));
+            float to = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((1 - t) * span / Mathf.Max(lead, Unit)));
+            p.y = water + from * (start.y - water) + to * (end.y - water);
+            display[i] = p;
+        }
+        tube!.Visible = payout > 0;
+        if (tube.Visible) tube.Set(display);
+        if (payout < 1 || asternConnected) return;
+        asternConnected = true;
+        Debug.Log($"[UNREP rigging] Astern hose reached the receiving bow. Span {span / Unit:F1} m.");
     }
 
     internal static void SampleCurve(Vector3 start, Vector3 end, float sag, Vector3[] result)
