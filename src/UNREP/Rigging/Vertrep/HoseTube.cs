@@ -5,6 +5,15 @@ using UnityEngine.Rendering;
 
 namespace UnrepRigging.Vertrep
 {
+    internal readonly struct HoseSurface(Renderer source, Vector2 uv, Vector2 uv2, Color32 color)
+    {
+        internal Renderer Source { get; } = source;
+        internal Material Material => Source.sharedMaterial;
+        internal Vector2 Uv { get; } = uv;
+        internal Vector2 Uv2 { get; } = uv2;
+        internal Color32 Color { get; } = color;
+    }
+
     /// <summary>
     /// A hose drawn as a round tube. A LineRenderer is a flat ribbon turned toward the camera: where the hose points
     /// toward or away from the camera, or bends sharply, the ribbon collapses and the hose looks thinner. A tube has
@@ -12,9 +21,8 @@ namespace UnrepRigging.Vertrep
     /// constructor.
     ///
     /// Shading: 8 sides; normals and tangents (along the hose, as the shader's tangent space expects) per vertex; the
-    /// texture once round the tube and once every RepeatMeters along it; and a dull, dark copy of the game's cable
-    /// material (RubberMaterial). The cable material itself (Marmoset/Bumped Specular IBL) is made for a thin steel
-    /// cable, and on a tube this thick its strong highlight and rim show as bands of glare.
+    /// stock hose material and paint sample when the station names one. The fallback rubber uses a darkened
+    /// cable material with a softer highlight.
     /// </summary>
     internal class HoseTube
     {
@@ -29,7 +37,7 @@ namespace UnrepRigging.Vertrep
         private readonly float _radius;
 
         /// <param name="segmentMeters">The length of each segment, for the texture's repeat along the hose.</param>
-        public HoseTube(Transform parent, Material material, int points, float radius, float segmentMeters)
+        public HoseTube(Transform parent, Material material, int points, float radius, float segmentMeters, HoseSurface? surface = null)
         {
             _count = Mathf.Max(2, points);
             _radius = radius;
@@ -49,26 +57,41 @@ namespace UnrepRigging.Vertrep
                 {
                     _n[i * ring + s] = Vector3.up;
                     _t[i * ring + s] = new Vector4(1f, 0f, 0f, -1f);
-                    uv[i * ring + s] = new Vector2(i * along, s / (float)Sides);
+                    uv[i * ring + s] = surface?.Uv ?? new Vector2(i * along, s / (float)Sides);
                 }
             int k = 0;
             for (int i = 0; i < _count - 1; i++)
                 for (int s = 0; s < Sides; s++)
                 {
                     int a = i * ring + s, b = a + 1, c = a + ring, d = c + 1;
-                    tri[k++] = a; tri[k++] = c; tri[k++] = b;
-                    tri[k++] = b; tri[k++] = c; tri[k++] = d;
+                    tri[k++] = a; tri[k++] = b; tri[k++] = c;
+                    tri[k++] = b; tri[k++] = d; tri[k++] = c;
                 }
             _mesh.vertices = _v;
             _mesh.normals = _n;
             _mesh.tangents = _t;
             _mesh.uv = uv;
+            if (surface is { } stock)
+            {
+                var colors = new Color32[_v.Length];
+                var secondary = new Vector2[_v.Length];
+                Array.Fill(colors, stock.Color);
+                Array.Fill(secondary, stock.Uv2);
+                _mesh.colors32 = colors;
+                _mesh.uv2 = secondary;
+            }
             _mesh.triangles = tri;
             _go.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _mr = _go.AddComponent<MeshRenderer>();
             _mr.sharedMaterial = material;
             _mr.shadowCastingMode = ShadowCastingMode.Off;
-            _mr.receiveShadows = false;
+            _mr.receiveShadows = surface?.Source.receiveShadows ?? false;
+            if (surface is { } paint && paint.Source.HasPropertyBlock())
+            {
+                var properties = new MaterialPropertyBlock();
+                paint.Source.GetPropertyBlock(properties);
+                _mr.SetPropertyBlock(properties);
+            }
             _mr.enabled = false;
         }
 

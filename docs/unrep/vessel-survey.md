@@ -79,7 +79,7 @@ Sacramento, Boris Chilikin and Kilauea have identifiable coiled hoses on both
 sides of their stock models. Each side has its own attachment, deck coil and
 stowed mesh mask. The three profiles use 400 ft as the simulated hose length.
 
-Kazbek has alongside receiving points and a separate scripted astern demonstration.
+Kazbek can supply either side from one hanging hose on its forward kingpost. The scripted astern demonstration uses the starboard stern reel. Each physical hose has its own material sample.
 Delvar, T2 and the Leaf/Sealift Pacific hull also have receiving points only.
 Their stock models did not yield an identifiable alongside fuel rig.
 

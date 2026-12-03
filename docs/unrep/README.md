@@ -23,10 +23,10 @@ SupplierStation=UNREPStarboard
 ReceiverStation=UNREPPort
 ```
 
-**Kazbek astern hose** shows a stationary Kazbek paying hose over the stern to Spruance's bow. This scripted scenario demonstrates the hose animation. Orders in Supplies continue to use alongside stations.
+**Kazbek astern hose** shows a stationary Kazbek paying hose from its starboard stern reel through the deck guide to Spruance's bow. Orders in Supplies use Kazbek's forward kingpost. It can serve either side, one ship at a time.
 
 All 232 powered stock surface vessels have receiving points on both sides. EuroMod adds 283 receiver profiles and two animated suppliers, Teide and Montt. Four receivers require hulls supplied outside the EuroMod collection. See [vessel coverage](vessel-survey.md#euromod).
-Sacramento, Boris Chilikin and Kilauea have animated supplier stations. Most
+Sacramento, Boris Chilikin, Kilauea and Kazbek have animated supplier stations. Most
 receiving points are approximations sampled from the hull mesh. A ship with
 its own supply rig can define separate receiving fittings in `[UNREPReceivePort]` and
 `[UNREPReceiveStarboard]`. Its own hose stays stowed while it receives fuel.
@@ -49,6 +49,8 @@ take precedence over vessel settings.
   coils and leads consume part of this length. The rest hangs from the guide.
   Without a length, `LoopSagMeters` sets the depth of each loop.
 - `AlongsideSeparationNm` sets the preferred distance between ship centres. Sacramento uses 0.05 nmi. Wider hulls take extra spacing for collision clearance.
+- Set `SharedRig` on both stations when one physical hose can serve either side. Put the common fittings in the named section. An individual station can override a shared setting.
+- Set `HoseMaterialMesh` and `HoseMaterialTriangle` to the stock mesh and a zero-based triangle on the rubber at that station. The animated hose uses its material, texture coordinates and vertex color. Sample each physical hose separately.
 - Cancelling a transfer holds the receiver alongside while the supplier takes the hose back along the guide. The ships separate once the guide is stowed.
 - `HoseBreakawaySlackMeters` sets the slack to keep when the ships are drawing apart (default 10 m, capped at 20% of hose length). On a forced breakaway the receiving end drops. `HoseRecoveryMetersPerSecond` sets the haul-in speed (default 1.5 m/s).
 - `CableTravelSeconds` (default 2) sets the time to send and tension the guide.

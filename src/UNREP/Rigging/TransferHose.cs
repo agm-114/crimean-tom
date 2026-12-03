@@ -11,6 +11,9 @@ internal class TransferHose
     private double retryAt;
     internal float SeparationNm { get; }
     internal float ForwardOffsetNm { get; }
+    internal string SharedRig { get; }
+    internal bool SharedRigInUse => SharedRig.Length > 0
+        && supplier.GetComponents<RiggedLine>().Any(line => line.SharedRig == SharedRig);
     internal bool BrokeAway => rig != null && rig.Releasing;
 
     private TransferHose(Vessel supplier, Vessel receiver, int side)
@@ -18,6 +21,7 @@ internal class TransferHose
         this.supplier = supplier;
         this.receiver = receiver;
         from = new(supplier, side > 0 ? "UNREPStarboard" : "UNREPPort");
+        SharedRig = from.Field("SharedRig").Text();
         string facing = side > 0 ? "Port" : "Starboard";
         var receiving = new ShipStation(receiver, "UNREPReceive" + facing);
         to = receiving.HasFitting ? receiving : new(receiver, "UNREP" + facing);

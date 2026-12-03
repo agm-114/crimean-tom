@@ -1,5 +1,11 @@
 # UNREP change notes
 
+## 0.2.4 unreleased
+
+- Kazbek can supply either side from its shared kingpost. Its astern demo follows the stock reel and fairlead, with a short length of hose free to move between the guides.
+- The animated hoses face outward and use the material of the stowed hose at each fitted vanilla station and on both sides of EuroMod's Teide and Montt.
+- Compared stowed and deployed hoses on all eight vanilla alongside positions, Kazbek's stern reel and the four EuroMod positions. Checked both sides of all seven vanilla replenishment designs in Sea Power 0.9.3.
+
 ## 0.2.3 unreleased
 
 - Corrected receiving points using visual cross-sections of all 232 powered vanilla surface hulls. The generator now distinguishes duplicate Unity mesh names by hull length and follows the hull plating to the deck.
