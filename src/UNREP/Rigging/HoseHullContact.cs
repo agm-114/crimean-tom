@@ -11,10 +11,12 @@ internal class HoseHullContact
     private readonly Quaternion[] rotations;
     private readonly CapsuleCollider probe;
     private readonly HullEdge[] edges;
+    private readonly PayoutDeck station;
     internal int Contacts { get; private set; }
 
-    internal HoseHullContact(Vessel supplier, Vessel receiver, float radius)
+    internal HoseHullContact(Vessel supplier, Vessel receiver, float radius, PayoutDeck station)
     {
+        this.station = station;
         static IEnumerable<MeshCollider> Hull(Vessel ship)
         {
             var parts = ship.VP._meshCollidersNames.Values.Where(c => c != null && c.sharedMesh != null && c.convex).ToArray();
@@ -35,6 +37,7 @@ internal class HoseHullContact
 
     internal void Refresh()
     {
+        station.Refresh();
         foreach (var edge in edges) edge.Refresh();
         for (int i = 0; i < pieces.Length; i++)
         {
@@ -53,6 +56,7 @@ internal class HoseHullContact
 
     internal void Slide(Vector3 anchor, ref Vector3 a, ref Vector3 b, bool pinned)
     {
+        if (station.AboveStationRail(anchor + a) && station.AboveStationRail(anchor + b)) return;
         for (int i = 0; i < pieces.Length; i++)
         {
             if (pieces[i] == null) continue;

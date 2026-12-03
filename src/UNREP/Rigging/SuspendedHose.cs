@@ -32,7 +32,7 @@ internal class SuspendedHose
     private WaterborneHose? loose;
     private HoseHullContact? hull;
     internal int HullContacts => hull?.Contacts ?? 0;
-    private float[] materialDistance = [], hookDistance = [];
+    private float[] hookDistance = [], wireDistance = [];
     private Vector3[] guideHooks = [];
     internal bool Received { get; private set; }
     internal void Hide()
@@ -40,7 +40,7 @@ internal class SuspendedHose
         hose.Visible = false;
         foreach (var hookTube in hooks) hookTube.Visible = false;
     }
-    internal float Length => Enumerable.Range(1, pointCount - 1).Sum(i => Vector3.Distance(points[i - 1], points[i]));
+    internal float Length => pointCount < 2 ? 0 : Enumerable.Range(1, pointCount - 1).Sum(i => Vector3.Distance(points[i - 1], points[i]));
     internal float BeginRecovery(SeaPower.Vessel supplier, SeaPower.Vessel receiver, float stowedDrop)
     {
         // Snapshot only on release. The stock coil stays on the supplier's deck.
@@ -53,14 +53,15 @@ internal class SuspendedHose
             if (i < fixedPoints) leadLength += segment;
         }
         int root = fixedPoints - 1;
-        materialDistance = new float[pointCount];
+        var materialDistance = new float[pointCount];
         for (int i = root + 1; i < pointCount; i++)
             materialDistance[i] = materialDistance[i - 1] + Vector3.Distance(points[i - 1], points[i]);
         loose = new(points, materialDistance, root, pointCount - 1, unit, diameter,
             priorCount == pointCount ? priorPoints : null, poseInterval, supplier.UnityVelocityVector);
-        hull = new(supplier, receiver, diameter / 2 + 0.08f * unit);
+        hull = new(supplier, receiver, diameter / 2 + 0.08f * unit, supplyDeck);
         hookDistance = new float[hooks.Length];
         guideHooks = new Vector3[hooks.Length];
+        wireDistance = new float[hooks.Length];
         int vertex = root;
         for (int i = 1; i < hooks.Length; i++)
         {
@@ -239,7 +240,7 @@ internal class SuspendedHose
         fallingPoints ??= new Vector3[pointCount];
         for (int i = 0; i < pointCount; i++)
         {
-            fallingPoints[i] = i >= fixedPoints ? rope.At(materialDistance[i])
+            fallingPoints[i] = i >= fixedPoints ? rope.Along((i - fixedPoints + 1f) / (pointCount - fixedPoints))
                 : i <= leadStart ? pose.FollowSupplier(points[i])
                 : Vector3.Lerp(deck, pose.FollowSupplier(points[i]), leadRemaining);
         }
@@ -252,14 +253,25 @@ internal class SuspendedHose
             hook[0] = i == 0 ? guideRoot : Vector3.Lerp(guideRoot, lower + Vector3.up * drop, extended);
             hook[1] = Vector3.Lerp(hook[0], lower, Mathf.Clamp01((rope.Length - amount) / drop));
             guideHooks[i] = hook[0];
+            hooks[i].Visible = i == 0 || extended > 0;
             if (hooks[i].Visible) hooks[i].Set(hook);
+            if (i == 0) continue;
+            float stillOut = Mathf.InverseLerp(hookDistance[i - 1], hookDistance[i], amount);
+            float freeLength = Vector3.Distance(supports[i - 1], supports[i]) * (1 - stillOut);
+            wireDistance[i] = wireDistance[i - 1] + Mathf.Max(freeLength, Vector3.Distance(guideHooks[i - 1], hook[0]));
         }
+        int bay = 0;
+        float total = wireDistance[^1];
         for (int i = 0; i < guide.Length; i++)
         {
-            float t = (float)i / (guide.Length - 1) * (guideHooks.Length - 1);
-            int j = Mathf.Min((int)t, guideHooks.Length - 2);
-            var live = Vector3.Lerp(guideHooks[j], guideHooks[j + 1], t - j);
-            guide[i] = Vector3.Lerp(pose.FollowSupplier(originalGuide[i]), live, Mathf.Clamp01(age));
+            float distance = total * (i / (float)(guide.Length - 1));
+            while (bay == 0 || bay < hooks.Length - 1 && distance > wireDistance[bay])
+            {
+                bay++;
+                SampleLength(guideHooks[bay - 1], guideHooks[bay], wireDistance[bay] - wireDistance[bay - 1], loop);
+            }
+            var live = MessengerLine.Sample(loop, Mathf.InverseLerp(wireDistance[bay - 1], wireDistance[bay], distance));
+            guide[i] = Vector3.Lerp(pose.FollowSupplier(originalGuide[i]), live, Mathf.SmoothStep(0, 1, age));
         }
     }
 

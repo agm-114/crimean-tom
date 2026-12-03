@@ -6,7 +6,7 @@ Enable **[CT] UNREP** and **Controls & Settings**. In Unit Status, open **Suppli
 Spruance** shows a hose between the oiler and a stationary destroyer.
 **Sacramento alongside rigging** rigs one 400-foot hose between two Sacramento-class ships.
 In **Sacramento and Spruance underway**, both ships steam north in sea state 3.
-The supplier sends the guide across first, then pays the hose out on sliding hooks.
+The supplier fires a light messenger line. The receiver uses it to pull the support wire across, then the hose travels along the wire on sliding hooks.
 The hose starts in loops beside the supplier. Each loop hangs as far as the deck edge allows
 and opens as its hooks move apart. The leading hook lowers the end to the receiving fitting.
 Each hanging loop swings around its two hooks as the fittings move. Damping
@@ -52,9 +52,11 @@ take precedence over vessel settings.
 - `AlongsideSeparationNm` sets the preferred distance between ship centres. Sacramento uses 0.05 nmi. Wider hulls take extra spacing for collision clearance.
 - Set `SharedRig` on both stations when one physical hose can serve either side. Put the common fittings in the named section. An individual station can override a shared setting.
 - Set `HoseMaterialMesh` and `HoseMaterialTriangle` to the stock mesh and a zero-based triangle on the rubber at that station. The animated hose uses its material, texture coordinates and vertex color. Sample each physical hose separately.
+- Sacramento and Boris Chilikin can run a second fuel hose to large combatants with a second receiving station. The crew rigs one hose at a time. Fuel starts flowing through the first hose as soon as it connects, while the crew rigs the next one. Each connected hose carries the configured fuel rate. The Supplies row shows the hose count during a multi-line transfer.
+- To add a hose, define a distinct supply fitting in `[UNREPStarboard2]` or `[UNREPPort2]` with its own `Fitting` and `HoseLengthMeters`. Define the matching `[UNREPReceivePort2]` or `[UNREPReceiveStarboard2]` on the opposite side of the receiver. Number additional pairs consecutively. The unnumbered pair determines where the ships take station. A small craft needs only its existing unnumbered fitting on each side.
 - Cancelling a transfer holds the receiver alongside while the supplier takes the hose back along the guide. The ships separate once the guide is stowed.
 - `HoseBreakawaySlackMeters` sets the slack to keep when the ships are drawing apart (default 10 m, capped at 20% of hose length). On a forced breakaway the receiving end drops. `HoseRecoveryMetersPerSecond` sets the haul-in speed (default 1.5 m/s).
-- `CableTravelSeconds` (default 2) sets the time to send and tension the guide.
+- `CableTravelSeconds` (default 6) covers the messenger shot, support-wire haul and final take-up of slack.
   `HosePayoutSeconds` (default 10) sets the time to run out and connect the hose.
   Both use mission time. Set either to zero to skip that stage.
 - The supplier sets `HoseLoopCount`, `HoseDiameterMeters`, `HookLengthMeters`,

@@ -91,14 +91,15 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         if (Current != plan) credit = 0;
         Current = plan;
         var stock = plan.Stock;
+        int lines = 1;
         if (Station.Hose is { } hose)
         {
             if (stock.Category != "Fuel") hose.ReturnAlongGuide();
-            else if (!hose.Connect()) { credit = 0; State = "Connecting fuel hose"; return; }
+            else if ((lines = hose.Connect()) == 0) { credit = 0; State = "Connecting fuel hose"; return; }
         }
         double rate = stock.Unit == "kg" ? SupplySettings.KgPerSecond
             : stock.Unit == "points" ? SupplySettings.PointsPerSecond : SupplySettings.ItemsPerSecond;
-        credit += seconds * rate;
+        credit += seconds * rate * lines;
         double moved = Math.Min(credit, plan.Available);
         if (stock.Whole) moved = Math.Floor(moved);
         foreach (var destination in SupplyInventory.Transferable(Target, stock.Key))
@@ -113,7 +114,7 @@ internal class SupplyTransfer(Vessel source, Vessel target)
             moved -= part;
         }
         if (!plan.Runnable) { Current = null; credit = 0; }
-        State = $"Transferring {stock.Name}";
+        State = lines > 1 ? $"Transferring {stock.Name} ({lines} hoses)" : $"Transferring {stock.Name}";
     }
 }
 

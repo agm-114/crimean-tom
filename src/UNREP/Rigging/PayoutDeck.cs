@@ -7,12 +7,15 @@ internal class PayoutDeck
 {
     private readonly Transform ship;
     private readonly float side, height, edge;
-    private Vector3 origin, up, outward;
+    private readonly Fitting fitting;
+    private Vector3 origin, up, outward, fittingPosition;
+    private static readonly float StationRadius = SeaPower.Utils.heightInMeterToUnity(6);
     private const float Slope = 4;
 
     internal PayoutDeck(Fitting hook, Fitting[] lead, Vector3 other, float fallbackDrop, float radius)
     {
         ship = hook.Ship.transform;
+        fitting = hook;
         side = Vector3.Dot(other - hook.Position, ship.right) < 0 ? -1 : 1;
         Refresh();
         float unit = SeaPower.Utils.heightInMeterToUnity(1);
@@ -49,6 +52,14 @@ internal class PayoutDeck
         origin = ship.position;
         up = ship.up;
         outward = side * ship.right;
+        fittingPosition = fitting.Position;
+    }
+
+    internal bool AboveStationRail(Vector3 point)
+    {
+        var offset = point - fittingPosition;
+        var horizontal = offset - up * Vector3.Dot(offset, up);
+        return horizontal.sqrMagnitude < StationRadius * StationRadius && Vector3.Dot(point - origin, up) > height;
     }
 
     // A trolley below a raised receiving rail stops outside it. The free end reaches the deck fitting.
