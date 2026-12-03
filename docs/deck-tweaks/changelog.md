@@ -1,5 +1,45 @@
 # Deck Tweaks change notes
 
+## 0.1.30 unreleased
+
+- Flight Deck orders hold aircraft at the carrier's native launch point or catapult until Launch. The game handles taxi routes, lift reservations, and recoveries. Experimental parking stands and sequenced launch waves are shelved.
+- Flight Operations keeps the grouped elevator, staging, and in-position counts. Pending and ready groups can still be resized until an aircraft deploys.
+- For a saved mission with aircraft already on experimental parking routes, finish the operation on the parking build before switching.
+
+- Verified the Debug build and installed DLL hash. The assembly contains the native launch hold, elevator count, and resize controls. Live flight operations were not tested for this version.
+
+## 0.1.29 unreleased
+
+- Kaga counts its twelve parking stands and five distinct pads toward preparation capacity. Spawning an aircraft releases its preparation reservation. The Operations table identifies group members still waiting for deck space.
+- A towed fighter follows the planned position and heading through each bend. Bow helicopters enter the parking route from their helicopter ride position and release the front elevator once their footprint clears its platform.
+- Kaga stages bow helicopters from the forward elevator. It fills pads 1 and 3 before pad 2 beside the lift. The route to pad 1 bends away from the parked row as the helicopter leaves the lift. The route to pad 3 backs down the apron.
+- A carrier can set `FoldedFootprint` in `[DeckClearance.<aircraft INI name>]`. Enter metres forward, aft, port and starboard from the model origin. Kaga uses the folded SH-60J and SH-60K models to size its stands and parks the broadside row farther to starboard.
+- A helicopter entering the holding pattern pauses new parking orders. Helicopters already taxiing to stands finish their moves before conflicting recoveries use the pads.
+- Helicopters waiting for their launch wave stay grouped in the map outline. The next wave waits in its stands until every helicopter in the previous wave has finished taking off.
+- The Operations table shows a spawned aircraft’s assigned loadout while it is staging or parked.
+- All five Kaga pads support vertical recovery with `QueueAtPadForElevator=True`. Landed aircraft share each elevator one at a time. Spot 2 also uses `HoldLandingWhileElevatorInUse=True` to keep the front lift access clear.
+- Removed the Deck layout tab and its mission overrides. The Flight Deck window opens directly onto the operations table.
+- In Sea Power, five SH-60Ks landed together on Kaga and all five returned to the hangar. Kaga uses 150 feet of helicopter holding separation so the fifth aircraft starts within the game's recovery admission altitude.
+- In a nine-helicopter launch test, the next waves first moved with three and six aircraft airborne. With all nine bow stands and pad 2 occupied, two SH-60Js staged from the forward lift onto pads 1 and 3. Two F-35Bs retained their Air to Air and Close Air Support Heavy loadouts from parking through takeoff.
+- An SH-60J holding on pad 1 moved into stand 1 after the parked SH-60K launched. A stock Nimitz held, launched and recovered an A-7E in the same mission.
+
+## 0.1.28 unreleased
+
+- Bow helicopters start taxiing eight simulation seconds apart. Kaga’s exits turn farther from the parked row. Stand 9 can back out while stand 8 is occupied.
+- The deck waits one real-time second after a parked launch order. Groups approved together use the authored stand order and keep their group assignments. A single approval releases only that group.
+- During a nine-helicopter launch, the next three can leave storage as pads clear. Each wave still assembles before takeoff.
+- A helicopter holding on a launch pad can taxi into a compatible bow stand when it opens, keeping its Flight Deck order. Helicopters with folding rotors keep their folded pose when they park.
+- On a carrier with wave parking enabled, helicopters parked by the same Flight Deck order share one formation in the unit list and on the map.
+- Set `QueueAtPadForElevator=True` on a helicopter recovery point to let it share a recovery elevator. The next helicopter waits on its own pad after touchdown. Kaga enables this on pads 1–3.
+- In Sea Power, all nine SH-60Ks launched and recovered on Kaga, three landing at a time. In a separate parking test, a waiting helicopter moved from pad 2 into stand 9 when it opened. A stock Nimitz also held, launched and recovered an A-7E.
+
+## 0.1.27 unreleased
+
+- Kaga launches helicopters from bow storage in waves of up to three. They taxi to pads 3, 2 and 1 at 0.4-second intervals and wait for the wave to assemble before takeoff.
+- Each wave reserves its conflicting landing points until the last member leaves or cancels. An assigned recovery on one of those points takes precedence. Storage stops accepting new aircraft during recovery and resumes when the deck clears.
+- To opt in, set `WaveParkingZone` in `[FlightDeck]`. In that zone, list three `WaveLaunchPoints`, list the `WaveBlocksRecoveryPoints` and provide an entry route and a matching launch exit for each stand.
+- In Sea Power, nine SH-60Ks filled Kaga’s bow stands and launched in three waves. A stock Nimitz held and launched an A-7E. Separate tests checked recovery admission, cancellation, reservation release and restoring an active wave.
+
 ## 0.1.26 unreleased
 
 - On carriers with `DeckTweaksClearance=True`, taxiing aircraft reserve their route and destination before moving. Other aircraft can use cleared legs as the first aircraft moves on. Checks include turns, parked aircraft and deck edges marked as obstructions.
