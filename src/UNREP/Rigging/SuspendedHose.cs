@@ -7,6 +7,9 @@ internal class SuspendedHose
 {
     private const int StepsPerLoop = 32;
     private readonly float drop, depth, targetLength, dragPerMetre, diameter;
+    private readonly float breakawaySlack;
+    private float lastSpan;
+    internal float SlackMetres { get; private set; }
     private readonly Fitting[] inlet, outlet;
     private readonly float[] lengths;
     private readonly LoopSwing[] swings;
@@ -14,7 +17,10 @@ internal class SuspendedHose
     private double previousTime;
     private readonly HoseTube[] hooks;
     private readonly HoseTube hose;
-    private readonly Vector3[] hook = new Vector3[2], loop = new Vector3[StepsPerLoop + 1], points;
+    private readonly Vector3[] hook = new Vector3[2], loop = new Vector3[StepsPerLoop + 1];
+    private Vector3[] points, priorPoints;
+    private int priorCount;
+    private float poseInterval;
     private readonly Vector3[] supports;
     internal float CoilLength { get; private set; }
     private int pointCount, fixedPoints;
@@ -27,6 +33,11 @@ internal class SuspendedHose
     private float[] materialDistance = [], hookDistance = [];
     private Vector3[] guideHooks = [];
     internal bool Received { get; private set; }
+    internal void Hide()
+    {
+        hose.Visible = false;
+        foreach (var hookTube in hooks) hookTube.Visible = false;
+    }
     internal float Length => Enumerable.Range(1, pointCount - 1).Sum(i => Vector3.Distance(points[i - 1], points[i]));
     internal float BeginRecovery(SeaPower.Vessel supplier, SeaPower.Vessel receiver, float stowedDrop)
     {
@@ -43,7 +54,8 @@ internal class SuspendedHose
         materialDistance = new float[pointCount];
         for (int i = root + 1; i < pointCount; i++)
             materialDistance[i] = materialDistance[i - 1] + Vector3.Distance(points[i - 1], points[i]);
-        loose = new(points, materialDistance, root, pointCount - 1, unit, diameter);
+        loose = new(points, materialDistance, root, pointCount - 1, unit, diameter,
+            priorCount == pointCount ? priorPoints : null, poseInterval, supplier.UnityVelocityVector);
         hull = new(supplier, receiver, diameter / 2 + 0.08f * unit);
         hookDistance = new float[hooks.Length];
         guideHooks = new Vector3[hooks.Length];
@@ -59,12 +71,13 @@ internal class SuspendedHose
     }
 
     internal SuspendedHose(Transform parent, Material cable, Material rubber, Vector3[] guide, int loops,
-        float drop, float hookRadius, float depth, float hoseRadius, float targetLength, Fitting[] inlet, Fitting[] outlet)
+        float drop, float hookRadius, float depth, float hoseRadius, float targetLength, float breakawaySlack, Fitting[] inlet, Fitting[] outlet)
     {
         this.drop = drop;
         diameter = 2 * hoseRadius;
         this.depth = depth;
         this.targetLength = targetLength;
+        this.breakawaySlack = Mathf.Min(breakawaySlack, targetLength * 0.2f);
         // Cylinder drag divided by the mass of a filled hose of the same length.
         const float airDensity = 1.225f, dragCoefficient = 1.2f, filledHoseDensity = 850f;
         dragPerMetre = airDensity * dragCoefficient / (Mathf.PI * filledHoseDensity * (hoseRadius / unit));
@@ -74,6 +87,7 @@ internal class SuspendedHose
         supports = new Vector3[loops + 1];
         int DeckSteps(Fitting[] path) => path.Length == 0 ? 0 : StepsPerLoop + path.Length - 1;
         points = new Vector3[StepsPerLoop * loops + DeckSteps(inlet) + DeckSteps(outlet) + 1];
+        priorPoints = new Vector3[points.Length];
         swings = new LoopSwing[loops];
         previousTime = SeaPower.GameTime.missionElapsedTime;
         hooks = new HoseTube[loops + 1];
@@ -98,8 +112,17 @@ internal class SuspendedHose
         float feed = Vector3.Distance(start, firstHook), tail = Vector3.Distance(lastHook, end);
         CoilLength = DeckLength(inlet) + DeckLength(outlet);
         float suspendedLength = targetLength - CoilLength;
-        if (targetLength > 0 && suspendedLength < betweenHooks + feed + tail)
+        float slack = suspendedLength - (betweenHooks + feed + tail);
+        SlackMetres = slack / unit;
+        var across = lastHook - firstHook;
+        float span = new Vector2(across.x, across.z).magnitude;
+        bool opening = lastSpan > 0 && dt > 0 && span - lastSpan > 0.05f * unit * dt;
+        lastSpan = span;
+        if (targetLength > 0 && (slack < 0 || Received && opening && slack <= breakawaySlack))
             return false;
+        (priorPoints, points) = (points, priorPoints);
+        priorCount = pointCount;
+        poseInterval = dt;
         float cross = outlet.Length == 0 ? payout : Mathf.Clamp01(payout / 0.86f);
         float lower = outlet.Length == 0 ? 0 : Mathf.InverseLerp(0.86f, 1, payout);
         int at = 0;
@@ -176,12 +199,13 @@ internal class SuspendedHose
         int leadStart = Mathf.Max(0, inlet.Length - 1);
         var deck = pose.FollowSupplier(points[leadStart]);
         var firstHook = pose.FollowSupplier(points[fixedPoints - 1]);
-        rope.Advance(firstHook, shipVelocity, age, amount, hull!);
+        rope.Advance(Vector3.Lerp(deck, firstHook, leadRemaining), shipVelocity, age, amount, hull!);
         fallingPoints ??= new Vector3[pointCount];
         for (int i = 0; i < pointCount; i++)
         {
-            var point = i < fixedPoints ? pose.FollowSupplier(points[i]) : rope.At(materialDistance[i]);
-            fallingPoints[i] = i <= leadStart ? point : Vector3.Lerp(deck, point, leadRemaining);
+            fallingPoints[i] = i >= fixedPoints ? rope.At(materialDistance[i])
+                : i <= leadStart ? pose.FollowSupplier(points[i])
+                : Vector3.Lerp(deck, pose.FollowSupplier(points[i]), leadRemaining);
         }
         hose.Set(fallingPoints, pointCount);
         var guideRoot = pose.FollowSupplier(originalGuide[0]);

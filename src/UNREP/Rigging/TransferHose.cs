@@ -18,10 +18,13 @@ internal class TransferHose
         this.supplier = supplier;
         this.receiver = receiver;
         from = new(supplier, side > 0 ? "UNREPStarboard" : "UNREPPort");
-        to = new(receiver, side > 0 ? "UNREPPort" : "UNREPStarboard");
+        string facing = side > 0 ? "Port" : "Starboard";
+        var receiving = new ShipStation(receiver, "UNREPReceive" + facing);
+        to = receiving.Field("Fitting").Exists ? receiving : new(receiver, "UNREP" + facing);
         if (!from.Field("Fitting").Exists || !to.Field("Fitting").Exists || from.Field("HoseLengthMeters").Number(0) <= 0)
             return;
-        SeparationNm = from.Field("AlongsideSeparationNm").Number((float)UNREP.SupplySettings.StationNm);
+        float spacing = from.Field("AlongsideSeparationNm").Number((float)UNREP.SupplySettings.StationNm);
+        SeparationNm = Mathf.Max(spacing, UNREP.AlongsideClearance.ParallelSeparationNm(supplier, receiver));
         static float Along(Vessel ship, ShipStation station) =>
             Vector3.Dot(station.Guide().Position - ship.transform.position, ship.transform.forward) / 27.559496f;
         ForwardOffsetNm = Along(supplier, from) - Along(receiver, to);
@@ -52,9 +55,10 @@ internal class TransferHose
         return rig != null && rig.Connected;
     }
 
-    internal void Disconnect()
+    internal bool ReturnAlongGuide()
     {
-        if (rig != null) rig.Disconnect("Transfer ended.");
-        rig = null;
+        if (rig == null || rig.Releasing) return true;
+        rig.RecoverAlongGuide();
+        return false;
     }
 }

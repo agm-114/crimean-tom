@@ -63,7 +63,7 @@ internal class SupplyTransfer(Vessel source, Vessel target)
     {
         if (Finished) return;
         ending = true;
-        Station?.Hose?.Disconnect();
+        Station?.Hose?.ReturnAlongGuide();
         outcome = "Cancelled";
         if (Station == null) { Finished = true; State = outcome; }
     }
@@ -79,9 +79,10 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         if (!ending && !Supplies.Any(plan => plan.Runnable)) { ending = true; outcome = "Complete"; }
         Station ??= new(this);
         if (Station.Hose?.BrokeAway == true) { ending = true; outcome = "Hose parted"; }
-        if (ending) Station.Hose?.Disconnect();
-        bool onStation = Station.Update(ending, seconds);
+        bool returning = ending && Station.Hose?.ReturnAlongGuide() == false;
+        bool onStation = Station.Update(ending && !returning, seconds);
         if (Station.Released) { Release(); State = ending && !Station.Failed ? outcome : Station.State; return; }
+        if (returning) { Current = null; credit = 0; State = "Recovering fuel hose"; return; }
         if (!onStation || ending) { Current = null; credit = 0; State = Station.State; return; }
         string blocked = SupplyTransfers.Blocked(Source, Target);
         if (blocked.Length > 0) { Current = null; credit = 0; State = blocked; return; }
@@ -92,7 +93,7 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         var stock = plan.Stock;
         if (Station.Hose is { } hose)
         {
-            if (stock.Category != "Fuel") hose.Disconnect();
+            if (stock.Category != "Fuel") hose.ReturnAlongGuide();
             else if (!hose.Connect()) { credit = 0; State = "Connecting fuel hose"; return; }
         }
         double rate = stock.Unit == "kg" ? SupplySettings.KgPerSecond

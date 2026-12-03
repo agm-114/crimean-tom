@@ -71,3 +71,13 @@ full. Leaf starts with its water cargo full and half of its own water stowage.
 
 The [Iowa config](../../src/UNREP/unit_extensions/usn_bb_iowa_unrep.ini) also
 uses Missouri's published fresh water capacity, rounded to 905 tonnes.
+
+## Stock alongside rigging
+
+Sacramento, Boris Chilikin and Kilauea have identifiable coiled hoses on both
+sides of their stock models. Each side has its own attachment, deck coil and
+stowed mesh mask. The three profiles use 400 ft as the simulated hose length.
+
+Kazbek refuels astern in the stock description. It has receiving points here.
+Delvar, T2 and the Leaf/Sealift Pacific hull also have receiving points only.
+Their stock models did not yield an identifiable alongside fuel rig.

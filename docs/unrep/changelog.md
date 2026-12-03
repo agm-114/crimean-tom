@@ -1,5 +1,14 @@
 # UNREP change notes
 
+## 0.2.2 unreleased
+
+- Added receiving points on both sides of every powered vanilla surface-vessel definition. Sacramento, Boris Chilikin and Kilauea carry animated supplier rigs. A tanker or RAS role alone does not enable the animation.
+- When two fitted supply ships refuel alongside, the supplying ship pays out one hose.
+- Cancelling a transfer brings the hose and guide back before the ships separate. Moving out of reach releases the receiving end with slack still in the hose. The default reserve is 10 m.
+- The hose keeps its local motion when the receiving end releases. Reeling in shortens the first active link. The remaining links retain their length as they fall and trail in the water.
+- Stock receiving points can be regenerated with `scripts/generate-unrep-stations.py` against the installed Sea Power_Data folder. Hand-authored stations take precedence.
+- Station spacing accounts for both ships' beam. Verified fuel delivery on both sides of all three rigged suppliers and an unrigged Delvar transfer to Alvand. Regenerating every stock profile produced identical files.
+
 ## 0.2.1 unreleased
 
 - Sacramento and Spruance now get their hose stations through separate `_unrep_rigging.ini` vessel extensions. Supply settings stay in `_unrep.ini`. Move any custom station settings from the old UNREP `ships` folder into an extension for the corresponding vessel.
