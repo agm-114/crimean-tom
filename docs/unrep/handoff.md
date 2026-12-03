@@ -1,5 +1,18 @@
 # UNREP development handoff
 
+### Foucault's rope kit
+
+UNREP fuel transfer rigging uses the catenary solver and round tube
+mesh from Foucault's VERTREP 0.5.5 rope kit. The local adaptations are under
+`src/UNREP/Rigging/Vertrep`. When Foucault releases the repository, **add it as
+a pinned Git submodule** and replace those copies with source from that commit.
+Keep the scenario loader and ship fittings in this repo.
+
+The supplied ZIP's LICENSE says MIT (Ryan Hund, 2026), while its README names
+GPL-3.0. The UNREP package includes the supplied LICENSE. Confirm the intended license
+with Foucault before distributing a build. The source archive's SHA-256 is
+`cb3184e5092177cb19734bb64a9d453788ef99092d3826249951eca24d07771c`.
+
 Updated 2026-10-11. Read [README.md](README.md) for the current feature
 contract and configuration, and the repository's `AGENTS.md` before working.
 This is context, not authorization to restart a later user's game session.

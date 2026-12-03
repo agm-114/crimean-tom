@@ -1,5 +1,63 @@
 # UNREP
 
+### Rigging demos
+
+Enable **[CT] UNREP** and **Controls & Settings**. In Unit Status, open **Supplies** and select **Enable UNREP** on the supplier. A queued fuel transfer on ships with matching fittings deploys the hose when the receiver takes station. **Sacramento refuels
+Spruance** shows a hose between the oiler and a stationary destroyer.
+**Sacramento alongside rigging** rigs one 400-foot hose between two Sacramento-class ships.
+In **Sacramento and Spruance underway**, both ships steam north in sea state 3.
+The supplier sends the guide across first, then pays the hose out on sliding hooks.
+The leading hook reaches the receiving ship and lowers the hose to its fitting.
+Each hanging loop swings around its two hooks as the fittings move. Damping
+settles the swing, and the coil stays on deck. The loops feel Sea Power's wind relative to their moving hooks. If the ships separate beyond
+the available hose length, the receiving end lets go. The loose rig recoils and drops
+into the water. The loose hose follows the waves and trails the supplier as it moves.
+The hose bears against both hulls as it trails aft. After three seconds the supplier starts hauling it aboard. The deck lead comes in last.
+
+A mission selects the two vessel sections in `[UNREPRigging]`. Each
+`[UNREPLineN]` names a supplier and receiver station, for example:
+
+```ini
+[UNREPLine1]
+Type=SuspendedHose
+SupplierStation=UNREPStarboard
+ReceiverStation=UNREPPort
+```
+
+Define named stations in the vessel INI or a vessel extension. Files named `<vessel>_unrep_rigging.ini` hold the stock
+fittings with `#!extend vessels/usn_aoe_sacramento.ini` and
+`#!extend vessels/usn_dd_spruance.ini`. A vessel can have multiple stations per
+side. Explicit mission settings such as `SupplierFitting` and `ReceiverFitting`
+take precedence over vessel settings.
+
+- `Fitting` is the guide-wire attachment. `DeckFitting` is the end of the fuel hose.
+  Coordinates are metres (starboard, up, forward) in the named `FittingMesh`
+  frame, or relative to the ship origin when omitted.
+- `DeckCoil` traces the hose already lying on deck. Each `x,y,z` triple is
+  an offset in metres from `DeckFitting`, separated by `|`. The last point
+  connects to the outer hook. Sacramento follows the stock hose footprint
+  so the rendered coil lines up with the deck texture.
+- Each station contributes its own `HoseLengthMeters`. A receiving point can
+  contribute zero. A mission can specify a total in `[UNREPLineN]`. The deck
+  coils and leads consume part of this length. The rest hangs from the guide.
+  Without a length, `LoopSagMeters` sets the depth of each loop.
+- `AlongsideSeparationNm` sets the distance between ship centres for a fitted fuel station. Sacramento uses 0.05 nmi.
+- `HoseRecoveryMetersPerSecond` sets the breakaway haul-in speed (default 1.5 m/s).
+- `CableTravelSeconds` (default 2) sets the time to send and tension the guide.
+  `HosePayoutSeconds` (default 10) sets the time to run out and connect the hose.
+  Both use mission time. Set either to zero to skip that stage.
+- The supplier sets `HoseLoopCount`, `HoseDiameterMeters`, `HookLengthMeters`,
+  `HookDiameterMeters`, guide `DiameterMeters` and guide `SagMeters`.
+  The mission can override each of these.
+- `StowedHose` names an optional section with `Mesh`, `IndexHash` and inclusive
+  `TriangleRanges` to hide on that ship while its hose is deployed.
+  `ShowHose=False` in the mission keeps the stock hose and draws only the wire.
+  Simple `Wire` and `Hose` lines remain available.
+
+[Spruance scenario](../../src/UNREP/scenarios/spruance-rigging.ini) ·
+[Sacramento hose stations](../../src/UNREP/unit_extensions/usn_aoe_sacramento_unrep_rigging.ini) ·
+[Spruance receiving points](../../src/UNREP/unit_extensions/usn_dd_spruance_unrep_rigging.ini)
+
 ## 0.1.3 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
@@ -233,15 +291,16 @@ helicopter VERTREP are outside aviation-fuel accounting.
 ## Transfers
 
 Transfers use simulation time and stop while paused. Queue a receiver in UNREP to
-send it to a rendezvous astern, then a port or starboard station.
+send it to an available port or starboard station.
 The supplier keeps its route with demanded speed capped at 8 knots. It must be
 independent or a formation leader. Two receivers can take stations; others queue.
 Receivers leave their formation temporarily and restore their prior route and
 speed after breakaway. Replacing a receiver's waypoints releases it to the player.
 
 Receivers choose the nearest free side whose station is clear of other hulls.
-They align astern and match velocity before advancing alongside. Speed correction
-accounts for lateral approach, heading and closing speed, with gradual changes.
+An aligned receiver on the assigned side can approach the station directly when
+the projected path is clear. Other receivers rendezvous astern first. For fuel
+transfers, the receiver aligns its fitting with the supplier's hose station.
 Station entry and exit use separate distance tolerances. Transfers require five
 simulation seconds of steady supplier course, measured by turn rate.
 Native collision steering and escape speed changes remain active; parallel partners
