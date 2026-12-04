@@ -1,5 +1,10 @@
 # UNREP change notes
 
+## 0.2.12 | 2026-12-04
+
+- An emergency breakaway leaves a small oil slick on the water beneath the receiving end of a connected fuel hose. A normal hose return leaves the water clear.
+- Tested with Sacramento and Spruance in Sea Power 0.9.3-261116. One slick stayed at the release point, spread to 10 m, and disappeared after 60 seconds.
+
 ## 0.2.11 | 2026-12-04
 
 - Ships can override UNREP rendezvous, alongside and breakaway positions. VERTREP destinations can specify a holding radius and altitude or a repeating waypoint track.
