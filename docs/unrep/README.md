@@ -34,16 +34,16 @@ its own supply rig can define separate receiving fittings in `[UNREPReceivePort]
 
 Define named stations in the vessel INI or a `<vessel>_unrep_rigging.ini`
 extension targeting the stock vessel. A vessel can have multiple stations per
-side. Explicit mission settings such as `SupplierFitting` and `ReceiverFitting`
-take precedence over vessel settings.
+side. Mission settings such as `SupplierFittingUu` and `ReceiverFittingUu` take
+precedence over the vessel station, which can override its shared rig.
 
-- `Fitting` is the guide-wire attachment. `DeckFitting` is the end of the fuel hose.
-  Coordinates are metres (starboard, up, forward) in the named `FittingMesh`
-  frame, or relative to the ship origin when omitted.
-- `DeckCoil` traces the hose already lying on deck. Each `x,y,z` triple is
-  an offset in metres from `DeckFitting`, separated by `|`. The last point
-  connects to the outer hook. Sacramento follows the stock hose footprint
-  so the rendered coil lines up with the deck texture.
+- `FittingUu` places the guide-wire attachment. `DeckFittingUu` places the hose end.
+  Both use vessel-local uu (starboard, up, forward), relative to the named
+  `FittingMesh` or to the ship origin if the mesh is omitted.
+- `DeckCoilUu` traces the hose lying on deck. Separate the offsets from
+  `DeckFittingUu` with `|`. The last point connects to the outer hook.
+- Existing metre keys `Fitting`, `DeckFitting` and `DeckCoil` still work.
+  If both forms occur in one section, the metre key takes precedence.
 - Queued transfers use the supplier station's `HoseLengthMeters`. Omit it to
   make a receive-only station. Scripted lines can draw hose from both ships
   or specify a total in `[UNREPLineN]`. The deck
@@ -53,7 +53,7 @@ take precedence over vessel settings.
 - Set `SharedRig` on both stations when one physical hose can serve either side. Put the common fittings in the named section. An individual station can override a shared setting.
 - Set `HoseMaterialMesh` and `HoseMaterialTriangle` to the stock mesh and a zero-based triangle on the rubber at that station. The animated hose uses its material, texture coordinates and vertex color. Sample each physical hose separately.
 - Sacramento and Boris Chilikin can run a second fuel hose to large combatants with a second receiving station. The crew rigs one hose at a time. Fuel starts flowing through the first hose as soon as it connects, while the crew rigs the next one. Each connected hose carries the configured fuel rate. The Supplies row shows the hose count during a multi-line transfer.
-- To add a hose, define a distinct supply fitting in `[UNREPStarboard2]` or `[UNREPPort2]` with its own `Fitting` and `HoseLengthMeters`. Define the matching `[UNREPReceivePort2]` or `[UNREPReceiveStarboard2]` on the opposite side of the receiver. Number additional pairs consecutively. The unnumbered pair determines where the ships take station. A small craft needs only its existing unnumbered fitting on each side.
+- To add a hose, define a distinct supply fitting in `[UNREPStarboard2]` or `[UNREPPort2]` with its own `FittingUu` and `HoseLengthMeters`. Define the matching `[UNREPReceivePort2]` or `[UNREPReceiveStarboard2]` on the opposite side of the receiver. Number additional pairs consecutively. The unnumbered pair determines where the ships take station. A small craft needs only its existing unnumbered fitting on each side.
 - Cancelling a transfer holds the receiver alongside while the supplier takes the hose back along the guide. The ships separate once the guide is stowed.
 - `HoseBreakawaySlackMeters` sets the slack to keep when the ships are drawing apart (default 10 m, capped at 20% of hose length). On a forced breakaway the receiving end drops. `HoseRecoveryMetersPerSecond` sets the haul-in speed (default 1.5 m/s).
 - `CableTravelSeconds` (default 6) covers the messenger shot, support-wire haul and final take-up of slack.
@@ -70,6 +70,40 @@ take precedence over vessel settings.
 [Spruance scenario](../../src/UNREP/scenarios/spruance-rigging.ini) ·
 [Sacramento hose stations](../../src/UNREP/unit_extensions/usn_aoe_sacramento_unrep_rigging.ini) ·
 [Spruance receiving points](../../src/UNREP/unit_extensions/usn_dd_spruance_unrep_rigging.ini)
+
+### Per-ship positions
+
+In a supplier's vessel INI or unit extension, set the distances you want to
+override. Ships inherit the UNREP settings for omitted distances.
+
+```ini
+[UNREP]
+StationNm=0.12
+AlongsideForwardOffsetNm=0.025
+RendezvousNm=0.8
+BreakawayNm=0.7
+StationToleranceNm=0.02
+```
+
+`StationNm` sets lateral spacing. A hose station's `AlongsideSeparationNm` takes
+precedence for fuel transfers, and wide hulls may need more room.
+`AlongsideForwardOffsetNm` moves the receiver toward the bow for positive values.
+Omit it to align the hose fittings automatically. `RendezvousNm` is the distance
+astern on approach. `BreakawayNm` is the lateral distance to clear on departure.
+
+For a VERTREP visit, the pickup or delivery ship defines the holding pattern.
+The default orbit has a radius of 0.5 nmi and an altitude of about 492 ft.
+
+```ini
+[VERTREP]
+HoldRadiusNm=0.6
+HoldHeightFt=650
+; Optional track relative to this ship: starboard nmi, height ft, forward nmi
+HoldWaypoints=0,650,0.25|0.4,850,-0.25
+```
+
+An explicit track starts at the nearest waypoint and repeats in the listed
+order. Omit `HoldWaypoints` to use the orbit.
 
 ## 0.1.3 unreleased
 

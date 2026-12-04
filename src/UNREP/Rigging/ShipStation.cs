@@ -10,10 +10,11 @@ internal readonly struct IniField(IniHandler? ini, string section, string key)
     internal string Text(string fallback = "") => ini?.readValue(section, key, fallback) ?? fallback;
     internal float Number(float fallback) => ini?.readValue(section, key, fallback) ?? fallback;
     internal int Count(int fallback) => ini?.readValue(section, key, fallback) ?? fallback;
+    internal float CoordinateScale => key.EndsWith("Uu", StringComparison.Ordinal) ? 1 / Utils.heightInMeterToUnity(1) : 1;
     internal Vector3 Vector()
     {
         var value = ini?.readValue(section, key, Vector3.positiveInfinity) ?? Vector3.positiveInfinity;
-        return float.IsFinite(value.sqrMagnitude) ? value : throw new ArgumentException($"Invalid vector {key} in [{section}].");
+        return float.IsFinite(value.sqrMagnitude) ? value * CoordinateScale : throw new ArgumentException($"Invalid vector {key} in [{section}].");
     }
 }
 
@@ -51,10 +52,17 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
 
     internal IniField Field(string key, string? scenarioKey = null)
     {
-        var local = new IniField(mission, line, scenarioKey ?? role + key);
+        IniField Select(IniHandler? file, string group, string name)
+        {
+            var field = new IniField(file, group, name);
+            // Extensions made for older releases can override a shipped uu fitting by its original key.
+            return key is ("Fitting" or "DeckFitting" or "DeckCoil") && !field.Exists
+                ? new IniField(file, group, name + "Uu") : field;
+        }
+        var local = Select(mission, line, scenarioKey ?? role + key);
         if (local.Exists || section.Length == 0 || vessel == null) return local;
-        var field = new IniField(vessel, section, key);
-        return field.Exists || shared.Length == 0 ? field : new IniField(vessel, shared, key);
+        var field = Select(vessel, section, key);
+        return field.Exists || shared.Length == 0 ? field : Select(vessel, shared, key);
     }
 
     internal Fitting Guide()
@@ -70,7 +78,8 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
     {
         if (loadedDeck is { } edge) return [edge];
         var deck = Field("DeckFitting");
-        var coil = Field("DeckCoil").Text();
+        var coilField = Field("DeckCoil");
+        var coil = coilField.Text();
         if (!deck.Exists && coil.Length == 0) return [];
         var origin = deck.Vector();
         var path = new List<Fitting> { frame.At(origin) };
@@ -81,7 +90,7 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
                 if (xyz.Length != 3) throw new ArgumentException($"Invalid DeckCoil point on {ship._sectionName}.");
                 float Coord(int i) => float.TryParse(xyz[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
                     && float.IsFinite(v) ? v : throw new ArgumentException($"Invalid DeckCoil coordinate {xyz[i]}.");
-                path.Add(frame.At(origin + new Vector3(Coord(0), Coord(1), Coord(2))));
+                path.Add(frame.At(origin + new Vector3(Coord(0), Coord(1), Coord(2)) * coilField.CoordinateScale));
             }
         return path.ToArray();
     }
