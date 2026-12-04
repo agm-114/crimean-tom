@@ -35,7 +35,7 @@ internal class TransferHose
         && supplier.GetComponents<RiggedLine>().Any(line => line.SharedRig == SharedRig);
     internal bool BrokeAway => pairs.Any(p => p.Rig != null && p.Rig.Releasing);
 
-    private TransferHose(Vessel supplier, Vessel receiver, int side)
+    private TransferHose(Vessel supplier, Vessel receiver, int side, float stationNm)
     {
         this.supplier = supplier;
         this.receiver = receiver;
@@ -45,7 +45,7 @@ internal class TransferHose
         if (!inlet.HasFitting) inlet = new(receiver, "UNREP" + incoming);
         SharedRig = outlet.Field("SharedRig").Text();
         if (!CanSupply(outlet) || !inlet.HasFitting) return;
-        float spacing = outlet.Field("AlongsideSeparationNm").Number((float)UNREP.SupplySettings.StationNm);
+        float spacing = outlet.Field("AlongsideSeparationNm").Number(stationNm);
         SeparationNm = Mathf.Max(spacing, UNREP.AlongsideClearance.ParallelSeparationNm(supplier, receiver));
         static float Along(Vessel ship, ShipStation station) =>
             Vector3.Dot(station.Guide().Position - ship.transform.position, ship.transform.forward) / 27.559496f;
@@ -71,11 +71,11 @@ internal class TransferHose
     private static bool CanSupply(ShipStation station) => station.Field("Fitting").Exists
         && station.Field("HoseLengthMeters").Number(0) is > 0 and < float.PositiveInfinity;
 
-    internal static TransferHose? For(Vessel from, Vessel to, int side)
+    internal static TransferHose? For(Vessel from, Vessel to, int side, float stationNm)
     {
         try
         {
-            var hose = new TransferHose(from, to, side);
+            var hose = new TransferHose(from, to, side, stationNm);
             return float.IsFinite(hose.SeparationNm) && hose.SeparationNm > 0 ? hose : null;
         }
         catch (ArgumentException ex)

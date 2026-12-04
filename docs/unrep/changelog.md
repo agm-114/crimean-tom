@@ -1,5 +1,11 @@
 # UNREP change notes
 
+## 0.2.11 | 2026-12-04
+
+- Ships can override UNREP rendezvous, alongside and breakaway positions. VERTREP destinations can specify a holding radius and altitude or a repeating waypoint track.
+- Stock and EuroMod fitting and deck-coil positions now use vessel-local uu. Existing metre-based overrides still work. Hose length and diameter remain in metres.
+- Verified the three surface waypoints and a VERTREP hold in Sea Power, checked a legacy fitting override, and compared all 2,199 converted fields against 0.2.10.
+
 ## 0.2.10 | 2026-12-03
 
 - In the Kazbek astern demo, a light pickup line crosses first. The hose then drops to the water, trails with the supplier's motion and rises at the receiving bow during haul-in. The floating bend follows the wake.

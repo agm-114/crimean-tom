@@ -125,7 +125,7 @@ def profile(name, model, edges, fleet=False, aft_edges=None):
     lines = [f"#!extend vessels/{name}.ini", "", GENERATED + description]
 
     def vector(x, y, z):
-        return f"{x:.3f},{y:.3f},{z:.3f}"
+        return ",".join(f"{round(float(v), 3) * UNIT_PER_METRE:.7f}" for v in (x, y, z))
 
     for side, point in zip(("Port", "Starboard"), edges if edges is not None else (None, None)):
         lines.extend(["", f"[UNREP{side}]", f"FittingMesh={model}"])
@@ -135,11 +135,11 @@ def profile(name, model, edges, fleet=False, aft_edges=None):
         x, y, z = point
         # Receiver padeyes sit above the sampled deck edge. Only hand-authored
         # profiles for a modeled transfer rig can supply an animated hose.
-        lines.extend([f"Fitting={vector(x, y + 1.5, z)}", f"DeckFitting={vector(x, y, z)}"])
+        lines.extend([f"FittingUu={vector(x, y + 1.5, z)}", f"DeckFittingUu={vector(x, y, z)}"])
     if aft_edges is not None:
         for side, (x, y, z) in zip(("Port", "Starboard"), aft_edges):
             lines.extend(["", f"[UNREPReceive{side}2]", f"FittingMesh={model}",
-                          f"Fitting={vector(x, y + 1.5, z)}", f"DeckFitting={vector(x, y, z)}"])
+                          f"FittingUu={vector(x, y + 1.5, z)}", f"DeckFittingUu={vector(x, y, z)}"])
     return "\n".join(lines) + "\n"
 
 
