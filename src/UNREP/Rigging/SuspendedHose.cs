@@ -35,6 +35,7 @@ internal class SuspendedHose
     private float[] hookDistance = [], wireDistance = [];
     private Vector3[] guideHooks = [];
     internal bool Received { get; private set; }
+    internal Vector3 ReceivingEnd => points[pointCount - 1];
     internal void Hide()
     {
         hose.Visible = false;

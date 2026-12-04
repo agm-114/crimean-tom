@@ -254,6 +254,36 @@ internal class RiggedLine : MonoBehaviour
         releasedAt = GameTime.missionElapsedTime;
         recoverySeconds = Mathf.Max(0.1f, hanging.BeginRecovery(supplier.Ship, receiver.Ship, stowedDrop) / recoverySpeed);
         Debug.Log($"[UNREP rigging] {reason} Receiving fitting released. Haul-in takes {recoverySeconds:F1} s after the drop.");
+        if (hanging.Received) SpillFuel(hanging.ReceivingEnd);
+    }
+
+    private void SpillFuel(Vector3 position)
+    {
+        var effect = receiver.Ship._obp._oilSlickEffect;
+        if (effect?._isAvailable != true) effect = supplier.Ship._obp._oilSlickEffect;
+        if (effect?._isAvailable != true) return;
+        position.y = 0;
+        var slick = Singleton<EffectsManager>.Instance.spawnEffect(new EffectParameters(effect, position));
+        if (slick == null || !slick.TryGetComponent<ParticleSystem>(out var particles)) return;
+        // Replace the sinking ship's burst on this instance. The next pool user gets the stock settings.
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = particles.main;
+        // The stock slick binds this frame in Start, after a breakaway can emit its particle.
+        if (slick.TryGetComponent<SetCustomWorldLocation>(out _) && GameObject.Find("ParticlesWorldLocation") is { } world)
+        {
+            main.simulationSpace = ParticleSystemSimulationSpace.Custom;
+            main.customSimulationSpace = world.transform;
+        }
+        var frame = main.simulationSpace switch
+        {
+            ParticleSystemSimulationSpace.Custom => main.customSimulationSpace,
+            ParticleSystemSimulationSpace.Local => particles.transform,
+            _ => null
+        };
+        particles.Emit(new ParticleSystem.EmitParams {
+            position = frame == null ? position : frame.InverseTransformPoint(position),
+            startSize = Utils.heightInMeterToUnity(10), startLifetime = 60
+        }, 1);
     }
 
     private void LateUpdate()
