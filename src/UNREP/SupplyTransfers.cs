@@ -35,9 +35,12 @@ internal class SupplyTransfer(Vessel source, Vessel target)
     internal UnrepSupply? Current { get; private set; }
     internal bool Finished { get; private set; } = true;
     internal bool HasRun { get; private set; }
+    private double? orderedFuelKg;
     private bool ending;
     private string outcome = "Complete";
     private double credit;
+    // Ignore residual drift after an all-stop order. Use measured speed, not the telegraph.
+    private const float MinimumUnderwayKnots = 0.5f;
     public string State { get; private set; } = "Ready";
     internal void SyncSupplies()
     {
@@ -48,8 +51,9 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         foreach (var stock in stocks)
             if (!Supplies.Any(plan => plan.Stock.Key == stock.Key)) Supplies.Add(new(this, stock));
     }
-    internal void Queue()
+    internal void Queue(double? fuelKg)
     {
+        orderedFuelKg = fuelKg;
         Finished = ending = false;
         HasRun = true;
         Station = null;
@@ -76,31 +80,49 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         if (Finished) return;
         if (!SupplyTransfers.Available(Source) || !SupplyTransfers.Available(Target) || Source._taskforce != Target._taskforce)
         { Release(); State = "Ship unavailable"; return; }
-        if (!ending && !Supplies.Any(plan => plan.Runnable)) { ending = true; outcome = "Complete"; }
+        var plan = Supplies.FirstOrDefault(item => item.Runnable && RemainingOrder(item) > 0.000001);
+        if (!ending && plan == null)
+        {
+            ending = true;
+            outcome = orderedFuelKg is double kg && !Supplies.Any(item => item.Stock.Key == "fuel" && item.Delivered >= kg - 0.000001)
+                ? "Fuel order unfilled" : "Complete";
+        }
+        bool supplierUnderway = Source._velocityInKnots >= MinimumUnderwayKnots;
+        if (!ending && !supplierUnderway && (Station?.Side ?? 0) == 0) { Wait("Waiting for supplier to get underway"); return; }
         Station ??= new(this);
         if (Station.Hose?.BrokeAway == true) { ending = true; outcome = "Hose parted"; }
         bool returning = ending && Station.Hose?.ReturnAlongGuide() == false;
         bool onStation = Station.Update(ending && !returning, seconds);
-        if (Station.Released) { Release(); State = ending && !Station.Failed ? outcome : Station.State; return; }
-        if (returning) { Current = null; credit = 0; State = "Recovering fuel hose"; return; }
-        if (!onStation || ending) { Current = null; credit = 0; State = Station.State; return; }
+        if (Station.Released)
+        {
+            Release();
+            State = ending && !Station.Failed ? outcome : Station.State;
+            if (State == "Complete" && Supplies.Any(item => item.Delivered > 0)) MissionReplenishment.Completed(this);
+            return;
+        }
+        if (returning) { Wait("Recovering fuel hose"); return; }
+        if (!ending && Station.Side != 0 && (!supplierUnderway || Target._velocityInKnots < MinimumUnderwayKnots))
+        {
+            Station.Hose?.ReturnAlongGuide();
+            Wait(supplierUnderway ? "Waiting for receiver to get underway" : "Waiting for supplier to get underway");
+            return;
+        }
+        if (!onStation || ending || plan == null) { Wait(Station.State); return; }
         string blocked = SupplyTransfers.Blocked(Source, Target);
-        if (blocked.Length > 0) { Current = null; credit = 0; State = blocked; return; }
-        var plan = Supplies.FirstOrDefault(item => item.Runnable);
-        if (plan == null) { ending = true; Current = null; return; }
+        if (blocked.Length > 0) { Wait(blocked); return; }
         if (Current != plan) credit = 0;
-        Current = plan;
         var stock = plan.Stock;
         int lines = 1;
         if (Station.Hose is { } hose)
         {
             if (stock.Category != "Fuel") hose.ReturnAlongGuide();
-            else if ((lines = hose.Connect()) == 0) { credit = 0; State = "Connecting fuel hose"; return; }
+            else if ((lines = hose.Connect()) == 0) { Wait("Connecting fuel hose"); return; }
         }
+        Current = plan;
         double rate = stock.Unit == "kg" ? SupplySettings.KgPerSecond
             : stock.Unit == "points" ? SupplySettings.PointsPerSecond : SupplySettings.ItemsPerSecond;
         credit += seconds * rate * lines;
-        double moved = Math.Min(credit, plan.Available);
+        double moved = Math.Min(credit, Math.Min(plan.Available, RemainingOrder(plan)));
         if (stock.Whole) moved = Math.Floor(moved);
         foreach (var destination in SupplyInventory.Transferable(Target, stock.Key))
         {
@@ -115,6 +137,18 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         }
         if (!plan.Runnable) { Current = null; credit = 0; }
         State = lines > 1 ? $"Transferring {stock.Name} ({lines} hoses)" : $"Transferring {stock.Name}";
+    }
+    private double RemainingOrder(UnrepSupply item)
+    {
+        if (orderedFuelKg is not double kg) return double.PositiveInfinity;
+        return item.Stock.Key == "fuel" ? kg - item.Delivered : 0;
+    }
+
+    private void Wait(string reason)
+    {
+        Current = null;
+        credit = 0;
+        State = reason;
     }
 }
 
@@ -154,14 +188,14 @@ internal static class SupplyTransfers
             && (other.Target == job.Source || other.Source == job.Target || other.Target == job.Target))) return "Ship busy with UNREP";
         return job.Supplies.Any(plan => plan.Runnable) ? "" : "No enabled transfers available";
     }
-    internal static string Queue(SupplyTransfer job)
+    internal static string Queue(SupplyTransfer job, double? fuelKg = null)
     {
         if (!job.Finished) return "Already queued";
         string blocked = QueueBlocked(job);
         if (blocked.Length > 0) return blocked;
         Jobs.Remove(job);
         Jobs.Add(job);
-        job.Queue();
+        job.Queue(fuelKg);
         return "Ship queued";
     }
     internal static void Move<T>(List<T> items, T item, int direction, Func<T, bool>? included = null)
@@ -183,6 +217,7 @@ internal static class SupplyTransfers
         { foreach (var job in Jobs) job.Release(); Jobs.Clear(); VertrepOperation.Clear(); SupplySpeedLimits.Update(); world = current; previous = now; return; }
         double seconds = float.IsNaN(previous) ? 0 : Math.Max(0, now - previous);
         previous = now;
+        if (seconds > 0) MissionReplenishment.QueueOrders();
         foreach (var job in Jobs) job.Update(seconds);
         VertrepOperation.Update(seconds);
         SupplySpeedLimits.Update();

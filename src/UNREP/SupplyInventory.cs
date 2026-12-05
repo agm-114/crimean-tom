@@ -22,8 +22,17 @@ internal class SupplyBin(string key, string name, double capacity, double amount
 internal static class SupplyInventory
 {
     private static readonly ConditionalWeakTable<Vessel, List<SupplyBin>> Bins = new();
+    private static readonly ConditionalWeakTable<WeaponMagazineSystem, HashSet<string>> ExcludedRounds = new();
     private static IniHandler? names;
     private static string? language;
+
+    private static HashSet<string> ReadExcludedRounds(WeaponMagazineSystem magazine)
+    {
+        var ini = (magazine._baseObject as Vessel)?.VP.Simple?._ini;
+        if (ini?.readValue("UNREP", "HypotheticalReloads", false) == true) return [];
+        string excluded = ini?.readValue(magazine._sectionName, "UNREPExcludedAmmo", "") ?? "";
+        return new(excluded.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
+    }
 
     private static string CategoryName(string key)
     {
@@ -73,8 +82,9 @@ internal static class SupplyInventory
         foreach (var ammo in magazine._ammunitionList.Distinct())
         {
             string reference = ammo._ap._ammunitionFileName;
+            bool restricted = ExcludedRounds.GetValue(magazine, ReadExcludedRounds).Contains(reference);
             stocks.Add(new("ammo/" + reference, "Ship ammunition", ammo._ap._displayedName, SupplyLabels.Location(magazine._systemName), "items",
-                () => ammo._ap._magazineAmmoCount, () => magazine._initialAmmoCount.GetValueOrDefault(ammo), delta =>
+                () => ammo._ap._magazineAmmoCount, () => magazine._initialAmmoCount.GetValueOrDefault(ammo), restricted ? null : delta =>
                 {
                     ammo._ap._magazineAmmoCount += (int)delta;
                     if (!magazine._isCampaignMagazine) ship.changeAmmunitionAmount(reference, (int)delta);
@@ -85,9 +95,12 @@ internal static class SupplyInventory
         {
             var ammo = container._loadedAmmunition ?? container._initialAmmunition;
             if (ammo == null) continue;
-            stocks.Add(new("mounted/" + ammo._ap._ammunitionFileName, "Mounted weapons", ammo._ap._displayedName,
+            bool reloadable = weapon._reloadableWithoutMagazine && !weapon.hasAMagazine() && container._initialAmmunition == ammo;
+            stocks.Add(new((reloadable ? "ammo/" : "mounted/") + ammo._ap._ammunitionFileName, "Mounted weapons", ammo._ap._displayedName,
                 SupplyLabels.Location(weapon._systemName), "items", () => container._weapons.Count, () => container._initialAmmoCount,
-                showWhenEmpty: container._initialAmmoCount > 0));
+                reloadable ? delta => container.LoadAmmo((int)delta) : null,
+                () => !weapon.Inoperable.Value && !weapon._isReloading && !weapon._executingEngageTask,
+                showWhenEmpty: container._initialAmmoCount > 0) { ReceiveOnly = reloadable });
         }
 
         if (ship._obp._flightDeck is { } deck)
@@ -119,7 +132,8 @@ internal static class SupplyInventory
                 () => system._currentAmmo, () => system._ammoCapacity, delta => system._currentAmmo += (float)delta,
                 () => !system.Inoperable.Value));
             AddCategories(stocks, system._accountableAmmunition, system._accountableAmmunitionCapacity,
-                "Replenishment cargo", location, () => { }, () => !system.Inoperable.Value);
+                "Replenishment cargo", location, () => { }, () => !system.Inoperable.Value,
+                byReference: ship.VP.Simple?._ini?.readValue(system._sectionName, "UNREPAmmoByReference", false) == true);
         }
         return stocks;
     }
@@ -140,10 +154,10 @@ internal static class SupplyInventory
         }).ToList();
 
     private static void AddCategories(List<SupplyStock> stocks, Dictionary<string, int> current,
-        Dictionary<string, int> capacities, string category, string location, Action refresh, Func<bool> usable)
+        Dictionary<string, int> capacities, string category, string location, Action refresh, Func<bool> usable, bool byReference = false)
     {
         foreach (string key in current.Keys.Union(capacities.Keys).ToArray())
-            stocks.Add(new("category/" + key, category, CategoryName(key), location, "items",
+            stocks.Add(new((byReference ? "ammo/" : "category/") + key, category, byReference ? key : CategoryName(key), location, "items",
                 () => current.GetValueOrDefault(key), () => capacities.GetValueOrDefault(key), delta =>
                 { current[key] = current.GetValueOrDefault(key) + (int)delta; refresh(); }, usable,
                 showWhenEmpty: category == "Aviation stores" && capacities.GetValueOrDefault(key) > 0));

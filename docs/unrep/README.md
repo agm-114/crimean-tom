@@ -71,6 +71,29 @@ precedence over the vessel station, which can override its shared rig.
 [Sacramento hose stations](../../src/UNREP/unit_extensions/usn_aoe_sacramento_unrep_rigging.ini) ·
 [Spruance receiving points](../../src/UNREP/unit_extensions/usn_dd_spruance_unrep_rigging.ini)
 
+### Scenario completion triggers
+
+Declare a Boolean in `[CampaignVariables]` for the supplier and receiver. UNREP sets it to true after a successful CONREP visit delivers cargo and the receiver clears the station. A cancelled order, a parted hose, or a failed departure leaves the flag alone. The flag also works for orders queued from the Supplies menu.
+
+```ini
+[CampaignVariables]
+UNREP_Complete_Taskforce1Vessel1_Taskforce1Vessel2=False
+
+[Trigger1]
+Name=Remove the replenished receiver
+Condition_Type=VariableCheck
+Condition_Variable=UNREP_Complete_Taskforce1Vessel1_Taskforce1Vessel2
+Condition_CheckType=IsTrue
+Action_Units=Taskforce1Vessel2
+Action_DespawnUnits=True
+```
+
+Include the trigger in `[Mission].NumberOfTriggers`. Use the ships' mission section names. Other native trigger actions can read the same flag.
+
+To queue orders when a scenario starts, list each supplier and its receivers in `[UNREPOrders]`, for example `Taskforce1Vessel1=Taskforce1Vessel2,Taskforce1Vessel3`. Set `UNREP_FuelOrderKg=500` in the supplier's mission vessel section for a 500 kg fuel order per receiver. Omit the quantity for the usual supply plan. A short delivery leaves the completion flag unset. Starting orders run once on a fresh mission.
+
+[UNREP fleet pairing trials](scenarios/unrep-fleet-pairings.ini) queues 24 receivers across eight suppliers. Camden gets underway three minutes into the test.
+
 ### Per-ship positions
 
 In a supplier's vessel INI or unit extension, set the distances you want to
@@ -365,9 +388,14 @@ Turning, leaving range or exceeding speed pauses handling. The route planner
 does not evaluate a safe replenishment corridor; choose open water clear of land
 and other traffic. A stationary supplier does not start moving automatically.
 
+Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento and Kilauea each carry twelve as a scenario allowance. The optional [TRAM pack](../tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
+
 Transfers debit the source and credit compatible destination storage as work
-finishes. Individual weapons transfer only between magazines containing the
-same ammunition reference. Accountable categories and common ammunition points
+finishes. Individual rounds transfer by ammunition reference. A supply system
+with `UNREPAmmoByReference=True` carries individual rounds in its accountable
+cargo entries. An eligible launcher can receive its original round up to its
+initial load. A magazine can exclude specific rounds with `UNREPExcludedAmmo`.
+Accountable categories and common ammunition points
 can move between supply systems and flight decks. Native automatic replenishment
 still operates separately. Destroyed ships cancel transfers; damaged storage
 cannot participate. Alongside UNREP serves enabled supplies in their listed order,

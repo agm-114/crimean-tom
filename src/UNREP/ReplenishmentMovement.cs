@@ -134,7 +134,7 @@ internal class AlongsideStation(SupplyTransfer job)
             receiver = new(job.Target);
             Begin(CanJoinAlongside() ? Phase.Alongside : Phase.Rendezvous);
         }
-        if (!receiver.Owned) { Release(); State = "Movement order replaced"; return false; }
+        if (!receiver.Owned) { Failed = true; Release(); State = "Movement order replaced"; return false; }
         if (ending && phase != Phase.Breakaway) Begin(Phase.Breakaway);
 
         float sourceSpeed = Math.Max(0, job.Source._velocityInKnots);

@@ -16,6 +16,7 @@ internal class SupplyStock(string key, string category, string name, string loca
     internal double Free => Math.Max(0, Capacity - Current);
     internal bool Whole => Unit == "items";
     internal bool CanChange => change != null;
+    internal bool ReceiveOnly { get; set; }
     internal bool IsFuelCargo { get; set; }
     private bool ShowWhenEmpty => showWhenEmpty;
     internal Func<bool>? IsEnabled { get; set; }
@@ -24,7 +25,7 @@ internal class SupplyStock(string key, string category, string name, string loca
     internal bool Transferable => Enabled && change != null && double.IsFinite(Current)
         && double.IsFinite(Capacity) && (usable?.Invoke() ?? true);
     public string Amount => double.IsNaN(Capacity) ? $"{Current:N0} {Unit}" : $"{Current:N0} / {Capacity:N0} {Unit}";
-    public string Handling => change == null ? "Inventory only" : !Transferable ? "Unavailable" : "Transferable";
+    public string Handling => change == null ? "Inventory only" : !Transferable ? "Unavailable" : ReceiveOnly ? "Receive only" : "Transferable";
     internal Func<double>? RatePerHour { get; set; }
     public string Rate => RatePerHour?.Invoke() is double value ? $"{value:+#,0.##;-#,0.##;0} {Unit}/h" : "";
     internal Func<double>? Minimum { get; set; }
@@ -45,7 +46,7 @@ internal class SupplyStock(string key, string category, string name, string loca
             var order = amount < 0 ? withdrawalOrder : bins;
             foreach (var bin in order.Where(bin => bin.Transferable))
             {
-                double part = Math.Min(remaining, amount < 0 ? bin.Current : bin.Free);
+                double part = Math.Min(remaining, amount < 0 ? bin.Withdrawable : bin.Free);
                 if (first.Whole) part = Math.Floor(part);
                 if (part <= 0) continue;
                 bin.Change(amount < 0 ? -part : part);
@@ -65,6 +66,6 @@ internal class SupplyStock(string key, string category, string name, string loca
     }
 
     private SupplyStock[]? Members { get; set; }
-    internal double Withdrawable => Members?.Where(bin => bin.Transferable).Sum(bin => bin.Current)
-        ?? (Transferable ? Current : 0);
+    internal double Withdrawable => Members?.Sum(bin => bin.Withdrawable)
+        ?? (Transferable && !ReceiveOnly ? Current : 0);
 }
