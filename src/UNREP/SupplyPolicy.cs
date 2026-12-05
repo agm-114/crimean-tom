@@ -27,7 +27,7 @@ internal class SupplyPolicy
     }
     internal static double Available(Vessel ship, SupplyStock stock)
     {
-        double total = SupplyInventory.Transferable(ship, stock.Key).Sum(item => item.Current);
+        double total = SupplyInventory.Transferable(ship, stock.Key).Sum(item => item.Withdrawable);
         return Math.Min(stock.Withdrawable, Math.Max(0, total - For(ship).Minimum(stock.Key)));
     }
     // INI keys cannot contain the '=' padding used by standard Base64.

@@ -367,7 +367,7 @@ internal class RiggedLine : MonoBehaviour
             float payout = payoutSeconds == 0 ? 1 : Mathf.Clamp01((elapsed - cableSeconds) / payoutSeconds);
             if (hanging != null && payout > 0)
             {
-                if (!hanging.Draw(points, payout))
+                if (!hanging.Draw(points, payout, Returning))
                 {
                     Disconnect($"Hose at breakaway limit ({hanging.SlackMetres:F1} m slack).");
                     return;

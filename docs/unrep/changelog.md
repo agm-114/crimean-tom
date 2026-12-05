@@ -1,5 +1,22 @@
 # UNREP change notes
 
+## 0.2.15 unreleased
+
+- Kazbek and Kilauea bring receivers closer so their 400 ft hoses have slack after accounting for the hose on deck. A hose uncoupled for normal return can finish stowing as the ships drift apart.
+- Sacramento and Kilauea carry a scenario allowance of twelve SM-2 rounds for compatible ship magazines. Bunker Hill can receive these in its Mk 41; the optional TRAM pack enables heavier Tomahawk reloads and other hypothetical transfers.
+- All 48 receivers across two fleet trials received their ordered fuel and cleared station in Sea Power 0.9.3-261116. A separate ten-order run included Kazbek refuelling Shanghai II from either side, Kazbek with Yukan, and five Kilauea-Haruna transfers.
+
+## 0.2.14 unreleased
+
+- Mission triggers can detect completed CONREP visits using a Boolean per supplier and receiver. Starting orders and fuel quantities are optional. See the scenario completion example in the UNREP guide.
+- The fleet trial automatically queues 24 receivers. In Sea Power 0.9.3-261116 each received 500 kg, cleared station and despawned. The last receiver cleared at 56:41 and all eight suppliers remained. On a second run, cancelling Ticonderoga kept it on the map while the other 23 receivers finished.
+
+## 0.2.13 unreleased
+
+- CONREP waits for both ships to make at least 0.5 knots ahead. A stopped supplier keeps its receiver orders queued. If either ship stops during transfer, cargo pauses and the hose returns along the guide. Orders resume when the ships regain station underway.
+- The fuel row starts showing Transferring when a hose connects.
+- Added UNREP fleet pairing trials with 32 stock ships across eight lanes. All 24 orders were exercised in Sea Power. A stopped Sacramento and Boghammar stayed queued for three simulated minutes with 0 kg delivered.
+
 ## 0.2.12 | 2026-12-04
 
 - An emergency breakaway leaves a small oil slick on the water beneath the receiving end of a connected fuel hose. A normal hose return leaves the water clear.

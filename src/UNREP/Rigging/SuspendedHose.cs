@@ -105,7 +105,7 @@ internal class SuspendedHose
     }
 
     // The hooks begin bunched at the supplier. Each bay keeps its share of the hose as it opens.
-    internal bool Draw(Vector3[] guide, float payout)
+    internal bool Draw(Vector3[] guide, float payout, bool returning)
     {
         double now = SeaPower.GameTime.missionElapsedTime;
         float dt = (float)(now - previousTime);
@@ -129,7 +129,8 @@ internal class SuspendedHose
         float span = new Vector2(across.x, across.z).magnitude;
         bool opening = lastSpan > 0 && dt > 0 && span - lastSpan > 0.05f * unit * dt;
         lastSpan = span;
-        if (targetLength > 0 && (slack < 0 || Received && opening && slack <= breakawaySlack))
+        // During normal return the receiving end has been uncoupled.
+        if (!returning && targetLength > 0 && (slack < 0 || Received && opening && slack <= breakawaySlack))
             return false;
         (priorPoints, points) = (points, priorPoints);
         priorCount = pointCount;
