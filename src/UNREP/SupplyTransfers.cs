@@ -4,22 +4,25 @@ using UnityEngine;
 
 namespace UNREP;
 
-internal class UnrepSupply(SupplyTransfer job, SupplyStock stock) : INotifyPropertyChanged
+internal class UnrepSupply(SupplyTransfer job, SupplyOffer offer) : INotifyPropertyChanged
 {
-    internal SupplyStock Stock { get; } = stock;
+    internal SupplyStock Stock => offer.Source;
+    internal SupplyStock Delivery => offer.Delivery;
+    internal double Move(SupplyStock destination, double amount) => offer.Move(destination, amount);
     internal double Delivered { get; set; }
     public bool Enabled { get; set; } = true;
     public int Priority => job.Supplies.IndexOf(this) + 1;
-    public string Item => Stock.Name;
-    public string Amount => $"{(Enabled ? Available : 0):N0} {Stock.Unit}";
-    public string DeliveredAmount => $"{Delivered:N0} {Stock.Unit}";
-    internal double Space => Math.Max(0, SupplyInventory.Transferable(job.Target, Stock.Key).Sum(item => item.Free)
-        - VertrepOperation.IncomingCargo(job.Target, Stock.Key));
-    internal double Available => Math.Min(SupplyPolicy.Available(job.Source, Stock), Space);
-    internal bool Runnable => Enabled && Stock.Transferable && Available >= (Stock.Whole ? 1 : 0.001);
+    public string Item => Stock.IsAmmoPool ? $"{Delivery.Name} ({Stock.Name})" : Stock.Name;
+    public string Amount => $"{(Enabled ? Available : 0):N0} {Delivery.Unit}";
+    public string DeliveredAmount => $"{Delivered:N0} {Delivery.Unit}";
+    internal double Space => Math.Max(0, SupplyInventory.Transferable(job.Target, Delivery.Key).Sum(item => item.Free)
+        - VertrepOperation.IncomingCargo(job.Target, Delivery.Key));
+    private double SourceUnits => offer.UnitsAvailable(SupplyPolicy.Available(job.Source, Stock));
+    internal double Available => Math.Min(SourceUnits, Space);
+    internal bool Runnable => Enabled && Stock.Transferable && Available >= (Delivery.Whole ? 1 : 0.001);
     public string Status => !Enabled ? "Disabled" : !Stock.Transferable ? "Unavailable"
-        : SupplyPolicy.Available(job.Source, Stock) < (Stock.Whole ? 1 : 0.001) ? "Minimum reached"
-        : Space < (Stock.Whole ? 1 : 0.001) ? "Receiver full"
+        : SourceUnits < (Delivery.Whole ? 1 : 0.001) ? "Insufficient available stock"
+        : Space < (Delivery.Whole ? 1 : 0.001) ? "Receiver full"
         : job.Current == this ? "Transferring" : "Ready";
     public event PropertyChangedEventHandler? PropertyChanged;
     internal void Refresh() => PropertyChanged?.Invoke(this, new(""));
@@ -45,11 +48,8 @@ internal class SupplyTransfer(Vessel source, Vessel target)
     internal void SyncSupplies()
     {
         Supplies.RemoveAll(plan => !plan.Stock.Enabled);
-        var keys = SupplyInventory.Read(Target).Where(stock => stock.CanChange).Select(stock => stock.Key).ToHashSet();
-        var stocks = SupplyInventory.Read(Source).Where(stock => stock.CanChange && keys.Contains(stock.Key))
-            .GroupBy(stock => stock.Key).Select(group => SupplyStock.Stack(group.ToArray()));
-        foreach (var stock in stocks)
-            if (!Supplies.Any(plan => plan.Stock.Key == stock.Key)) Supplies.Add(new(this, stock));
+        foreach (var offer in SupplyOffer.Match(SupplyInventory.Read(Source), SupplyInventory.Read(Target), AmmunitionPools.Category))
+            if (!Supplies.Any(plan => plan.Delivery.Key == offer.Delivery.Key)) Supplies.Add(new(this, offer));
     }
     internal void Queue(double? fuelKg)
     {
@@ -111,7 +111,7 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         string blocked = SupplyTransfers.Blocked(Source, Target);
         if (blocked.Length > 0) { Wait(blocked); return; }
         if (Current != plan) credit = 0;
-        var stock = plan.Stock;
+        var stock = plan.Delivery;
         int lines = 1;
         if (Station.Hose is { } hose)
         {
@@ -128,11 +128,8 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         if (stock.Whole) moved = Math.Floor(moved);
         foreach (var destination in SupplyInventory.Transferable(Target, stock.Key))
         {
-            double part = Math.Min(moved, destination.Free);
-            if (stock.Whole) part = Math.Floor(part);
+            double part = plan.Move(destination, moved);
             if (part <= 0) continue;
-            stock.Change(-part);
-            destination.Change(part);
             plan.Delivered += part;
             credit -= part;
             moved -= part;

@@ -21,6 +21,9 @@ internal class SupplyStock(string key, string category, string name, string loca
     internal bool Whole => Unit == "units";
     internal bool CanChange => change != null;
     internal bool ReceiveOnly { get; set; }
+    internal bool IsFixedCargo { get; set; }
+    internal float RoundPrice { get; set; }
+    internal bool IsAmmoPool { get; set; }
     internal bool IsFuelCargo { get; set; }
     private bool ShowWhenEmpty => showWhenEmpty;
     internal Func<bool>? IsEnabled { get; set; }
@@ -64,6 +67,7 @@ internal class SupplyStock(string key, string category, string name, string loca
             first.CanChange ? Change : null, () => bins.Any(bin => bin.Transferable), bins.Any(bin => bin.ShowWhenEmpty))
         {
             Members = bins,
+            IsFixedCargo = bins.All(bin => bin.IsFixedCargo),
             IsEnabled = () => bins.Any(bin => bin.Enabled),
             RatePerHour = bins.Any(bin => bin.RatePerHour != null) ? () => bins.Sum(bin => bin.RatePerHour?.Invoke() ?? 0) : null
         };

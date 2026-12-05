@@ -85,7 +85,7 @@ internal static class SupplyInventory
                 {
                     ammo._ap._magazineAmmoCount += (int)delta;
                     if (!magazine._isCampaignMagazine) ship.changeAmmunitionAmount(reference, (int)delta);
-                }, () => !magazine.Inoperable.Value, showWhenEmpty: true));
+                }, () => !magazine.Inoperable.Value, showWhenEmpty: true) { RoundPrice = ammo._ap._ammoPoints });
         }
         foreach (var chaff in ship._obp._weaponSystems.OfType<WeaponSystemChaff>())
         {
@@ -99,7 +99,8 @@ internal static class SupplyInventory
                     for (int i = 0; i < rounds; i++) chaff.increaseLoadedAmmoCount(reference);
                     attachment.AddChaffAmmo(rounds);
                     chaff._isEmpty = false;
-                }, () => !chaff.Inoperable.Value && !chaff._isReloading, showWhenEmpty: true) { ReceiveOnly = true });
+                }, () => !chaff.Inoperable.Value && !chaff._isReloading, showWhenEmpty: true)
+                { ReceiveOnly = true, RoundPrice = ammo._ap._ammoPoints });
         }
         foreach (var weapon in ship._obp._weaponSystems)
         foreach (var container in weapon._containers)
@@ -112,7 +113,7 @@ internal static class SupplyInventory
                 SupplyLabels.Location(weapon._systemName), "units", () => container._weapons.Count, () => container._initialAmmoCount,
                 reloadable ? delta => container.LoadAmmo((int)delta) : null,
                 () => !weapon.Inoperable.Value && !weapon._isReloading && !weapon._executingEngageTask,
-                showWhenEmpty: container._initialAmmoCount > 0) { ReceiveOnly = reloadable });
+                showWhenEmpty: container._initialAmmoCount > 0) { ReceiveOnly = reloadable, RoundPrice = ammo._ap._ammoPoints });
         }
 
         if (ship._obp._flightDeck is { } deck)
@@ -148,6 +149,7 @@ internal static class SupplyInventory
                 "Replenishment cargo", location, () => { }, () => !system.Inoperable.Value,
                 byReference: ship.VP.Simple?._ini?.readValue(system._sectionName, "UNREPAmmoByReference", false) == true);
         }
+        stocks.AddRange(AmmunitionPools.For(ship));
         return stocks;
     }
 
@@ -173,13 +175,15 @@ internal static class SupplyInventory
             stocks.Add(new((byReference ? "ammo/" : "category/") + key, category, byReference ? SupplyLabels.Ammunition(key) : SupplyLabels.Category(key), location, "units",
                 () => current.GetValueOrDefault(key), () => capacities.GetValueOrDefault(key), delta =>
                 { current[key] = current.GetValueOrDefault(key) + (int)delta; refresh(); }, usable,
-                showWhenEmpty: category == "Aviation stores" && capacities.GetValueOrDefault(key) > 0));
+                showWhenEmpty: byReference || category == "Aviation stores" && capacities.GetValueOrDefault(key) > 0)
+                { IsFixedCargo = byReference });
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Vessel), nameof(Vessel.SaveStateToFile))]
     private static void Save(Vessel __instance, IniHandler ini, string sectionName)
     {
         SupplyPolicy.For(__instance).Save(ini, sectionName);
+        AmmunitionPools.Persist(__instance, ini, sectionName, load: false);
         if (Bins.TryGetValue(__instance, out var bins))
             foreach (var bin in bins)
             {
@@ -192,6 +196,7 @@ internal static class SupplyInventory
     private static void Load(Vessel __instance, IniHandler ini, string sectionName)
     {
         SupplyPolicy.For(__instance).Load(ini, sectionName);
+        AmmunitionPools.Persist(__instance, ini, sectionName, load: true);
         foreach (var bin in Additional(__instance))
         {
             double amount = ini.readValue(sectionName, "UNREP_" + bin.Key, (float)bin.Amount);

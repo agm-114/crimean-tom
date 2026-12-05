@@ -1,5 +1,11 @@
 # UNREP change notes
 
+## 0.2.19 unreleased
+
+- All seven stock replenishment ships carry role-based ammunition point pools. Pools can supply eligible rounds from any navy. Fixed cargo owns its named round even when the last unit is gone. Pool balances and remaining fixed cargo carry over in new saves.
+- Mod authors can set a ship's balances in `[UNREPAmmoPools]` and assign a round with `[General] UNREPAmmoPool`. Carrier aviation points remain separate.
+- Verified on Sea Power 0.9.3-261116. Sacramento supplied 12 of 13 requested SM-2s and kept its 64,000 area-defense points. Three 127 mm shells cost 117 points. The regression also checked an empty Sunburn stock, a Soviet pool supplying a US round, and a save-data round trip.
+
 ## 0.2.18 unreleased
 
 - Expand Fuel, Supplies, Missiles, Ballistic, or Misc directly in the inventory. Click an item total to see each magazine, mount, or hold. Search includes collapsed entries. Requires Controls & Settings 0.3.2.
