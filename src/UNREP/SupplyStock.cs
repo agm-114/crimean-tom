@@ -9,12 +9,16 @@ internal class SupplyStock(string key, string category, string name, string loca
     internal string Key { get; } = key;
     public string Category { get; } = category;
     public string Name { get; } = name;
-    public string Location { get; } = location;
+    public bool IsSummary => this is InventorySummary;
+    public object ItemLabel { get; internal set; } = name;
+    public virtual string Location { get; } = location;
+    internal bool LabelIsLocation { get; set; }
+    public string LocationLabel => LabelIsLocation ? "" : Location;
     public string Unit { get; } = unit;
     internal double Current => Math.Max(0, current());
     internal double Capacity => Math.Max(0, capacity());
     internal double Free => Math.Max(0, Capacity - Current);
-    internal bool Whole => Unit == "items";
+    internal bool Whole => Unit == "units";
     internal bool CanChange => change != null;
     internal bool ReceiveOnly { get; set; }
     internal bool IsFuelCargo { get; set; }
@@ -24,12 +28,12 @@ internal class SupplyStock(string key, string category, string name, string loca
     internal bool Visible => Enabled && (Current > 0 || ShowWhenEmpty);
     internal bool Transferable => Enabled && change != null && double.IsFinite(Current)
         && double.IsFinite(Capacity) && (usable?.Invoke() ?? true);
-    public string Amount => double.IsNaN(Capacity) ? $"{Current:N0} {Unit}" : $"{Current:N0} / {Capacity:N0} {Unit}";
+    public virtual string Amount => double.IsNaN(Capacity) ? $"{Current:N0} {Unit}" : $"{Current:N0} / {Capacity:N0} {Unit}";
     public string Handling => change == null ? "Inventory only" : !Transferable ? "Unavailable" : ReceiveOnly ? "Receive only" : "Transferable";
     internal Func<double>? RatePerHour { get; set; }
-    public string Rate => RatePerHour?.Invoke() is double value ? $"{value:+#,0.##;-#,0.##;0} {Unit}/h" : "";
+    public virtual string Rate => RatePerHour?.Invoke() is double value ? $"{value:+#,0.##;-#,0.##;0} {Unit}/h" : "";
     internal Func<double>? Minimum { get; set; }
-    public string Retained => CanChange ? $"{Minimum?.Invoke() ?? 0:N0} {Unit}" : "";
+    public virtual string Retained => Minimum?.Invoke() is double value && value > 0 ? $"{value:#,0.#########} {Unit}" : "";
     internal void Change(double amount) => change!(amount);
     public event PropertyChangedEventHandler? PropertyChanged;
     internal void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(""));

@@ -1,5 +1,10 @@
 # UNREP change notes
 
+## 0.2.18 unreleased
+
+- Expand Fuel, Supplies, Missiles, Ballistic, or Misc directly in the inventory. Click an item total to see each magazine, mount, or hold. Search includes collapsed entries. Requires Controls & Settings 0.3.2.
+- Expand Chaff under Misc to inspect variants or set their individual minimums. Counted quantities use units. The Minimum retained column stays blank until a positive minimum is set.
+
 ## 0.2.17 unreleased
 
 - Supplies and transfer orders show ammunition designations and nicknames. Storage locations identify ammunition holds, cargo holds, and the tanks used for each supply.

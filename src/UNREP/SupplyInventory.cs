@@ -80,7 +80,7 @@ internal static class SupplyInventory
         {
             string reference = ammo._ap._ammunitionFileName;
             bool restricted = ExcludedRounds.GetValue(magazine, ReadExcludedRounds).Contains(reference);
-            stocks.Add(new("ammo/" + reference, "Ship ammunition", SupplyLabels.Ammunition(reference), SupplyLabels.Location(magazine._systemName), "items",
+            stocks.Add(new("ammo/" + reference, "Ship ammunition", SupplyLabels.Ammunition(reference), SupplyLabels.Location(magazine._systemName), "units",
                 () => ammo._ap._magazineAmmoCount, () => magazine._initialAmmoCount.GetValueOrDefault(ammo), restricted ? null : delta =>
                 {
                     ammo._ap._magazineAmmoCount += (int)delta;
@@ -92,7 +92,7 @@ internal static class SupplyInventory
             if (chaff.hasAMagazine() || chaff._ammoInUse is not { } ammo || ChaffAttachment(chaff) is not { } attachment) continue;
             string reference = ammo._ap._ammunitionFileName;
             stocks.Add(new("ammo/" + reference, "Mounted weapons", SupplyLabels.Ammunition(reference),
-                SupplyLabels.Location(chaff._systemName), "items", () => chaff.getLoadedAmmoCount(reference),
+                SupplyLabels.Location(chaff._systemName), "units", () => chaff.getLoadedAmmoCount(reference),
                 () => chaff._vwp._internalAmmoCount, delta =>
                 {
                     int rounds = (int)delta;
@@ -109,7 +109,7 @@ internal static class SupplyInventory
             string reference = ammo._ap._ammunitionFileName;
             bool reloadable = weapon._reloadableWithoutMagazine && !weapon.hasAMagazine() && container._initialAmmunition == ammo;
             stocks.Add(new((reloadable ? "ammo/" : "mounted/") + reference, "Mounted weapons", SupplyLabels.Ammunition(reference),
-                SupplyLabels.Location(weapon._systemName), "items", () => container._weapons.Count, () => container._initialAmmoCount,
+                SupplyLabels.Location(weapon._systemName), "units", () => container._weapons.Count, () => container._initialAmmoCount,
                 reloadable ? delta => container.LoadAmmo((int)delta) : null,
                 () => !weapon.Inoperable.Value && !weapon._isReloading && !weapon._executingEngageTask,
                 showWhenEmpty: container._initialAmmoCount > 0) { ReceiveOnly = reloadable });
@@ -126,12 +126,12 @@ internal static class SupplyInventory
             foreach (var vehicle in deck._vehiclesOnBoard)
             foreach (var squadron in vehicle.Squadrons)
                 stocks.Add(new("aircraft/" + vehicle._fileName, "Aircraft", vehicle.DisplayName,
-                    squadron.DisplayName ?? squadron._name, "items", () => squadron.Numbers, () => double.NaN));
+                    squadron.DisplayName ?? squadron._name, "units", () => squadron.Numbers, () => double.NaN));
             foreach (var task in deck.FlightDeckTasks.OfType<PendingLaunchTask>())
-                stocks.Add(new("preparing-aircraft", "Aircraft", task.AircraftType, "Preparing / ready", "items",
+                stocks.Add(new("preparing-aircraft", "Aircraft", task.AircraftType, "Preparing / ready", "units",
                     () => task.LaunchCount, () => double.NaN));
             foreach (var task in deck.FlightDeckTasks.Where(task => task is CoolDownTask))
-                stocks.Add(new("servicing-aircraft", "Aircraft", task.AircraftType, "Recovery servicing", "items", () => 1, () => double.NaN));
+                stocks.Add(new("servicing-aircraft", "Aircraft", task.AircraftType, "Recovery servicing", "units", () => 1, () => double.NaN));
         }
         foreach (var system in ship._obp._supplySystems)
         {
@@ -157,12 +157,12 @@ internal static class SupplyInventory
     internal static IEnumerable<SupplyStock> Transferable(Vessel ship, string key) =>
         Read(ship).Where(stock => stock.Key == key && stock.Transferable);
 
-    internal static List<SupplyStock> Stacked(Vessel ship, bool includeDisabled = false) => Read(ship, includeDisabled)
-        .GroupBy(stock => new { stock.Key, stock.Category, stock.Name, stock.Unit, stock.CanChange })
+    internal static List<SupplyStock> Stacked(Vessel ship, bool includeDisabled = false, bool byLocation = false) => Read(ship, includeDisabled)
+        .GroupBy(stock => new { stock.Key, stock.Category, stock.Name, stock.Unit, stock.CanChange, Location = byLocation ? stock.Location : null })
         .Select(group =>
         {
             var stock = SupplyStock.Stack(group.ToArray());
-            stock.Minimum = () => SupplyPolicy.For(ship).Minimum(stock.Key);
+            if (stock.CanChange) stock.Minimum = () => SupplyPolicy.For(ship).Minimum(stock.Key);
             return stock;
         }).ToList();
 
@@ -170,7 +170,7 @@ internal static class SupplyInventory
         Dictionary<string, int> capacities, string category, string location, Action refresh, Func<bool> usable, bool byReference = false)
     {
         foreach (string key in current.Keys.Union(capacities.Keys).ToArray())
-            stocks.Add(new((byReference ? "ammo/" : "category/") + key, category, byReference ? SupplyLabels.Ammunition(key) : SupplyLabels.Category(key), location, "items",
+            stocks.Add(new((byReference ? "ammo/" : "category/") + key, category, byReference ? SupplyLabels.Ammunition(key) : SupplyLabels.Category(key), location, "units",
                 () => current.GetValueOrDefault(key), () => capacities.GetValueOrDefault(key), delta =>
                 { current[key] = current.GetValueOrDefault(key) + (int)delta; refresh(); }, usable,
                 showWhenEmpty: category == "Aviation stores" && capacities.GetValueOrDefault(key) > 0));
