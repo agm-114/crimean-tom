@@ -388,6 +388,8 @@ Turning, leaving range or exceeding speed pauses handling. The route planner
 does not evaluate a safe replenishment corridor; choose open water clear of land
 and other traffic. A stationary supplier does not start moving automatically.
 
+Sacramento and Kilauea each carry a scenario allowance of 800,000 common aircraft ammunition points and 100 rounds each of standard, early, late and RR-144 ship chaff. Queue the carrier or receiving ship in Supplies. Common points replenish the flight deck. Chaff transfers by matching round type and can refill a spent launcher directly when it has no magazine.
+
 Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento and Kilauea each carry twelve as a scenario allowance. The optional [TRAM pack](../tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
 
 Transfers debit the source and credit compatible destination storage as work

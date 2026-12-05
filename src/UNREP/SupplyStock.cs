@@ -55,7 +55,7 @@ internal class SupplyStock(string key, string category, string name, string loca
             }
         }
         return new(first.Key, first.Category, first.Name,
-            $"{bins.Length} locations: {string.Join(", ", bins.Select(bin => bin.Location).Distinct())}", first.Unit,
+            string.Join(", ", bins.Select(bin => bin.Location).Distinct()), first.Unit,
             () => bins.Sum(bin => bin.Current), () => bins.Sum(bin => bin.Capacity),
             first.CanChange ? Change : null, () => bins.Any(bin => bin.Transferable), bins.Any(bin => bin.ShowWhenEmpty))
         {

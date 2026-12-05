@@ -51,7 +51,7 @@ internal class SuppliesView
         void Filter()
         {
             var visible = stocks.Where(stock => stock.Visible && (category == "All" || stock.Category == category)
-                && (stock.Name + " " + stock.Location).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+                && (stock.Name + " " + stock.Location + " " + stock.Key).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
             SyncSelection(table, visible, stock => stock.Key);
         }
         var categories = Choice(new[] { "All" }.Concat(stocks.Select(stock => stock.Category).Distinct()), value => value,
