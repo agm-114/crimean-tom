@@ -6,7 +6,7 @@ Bunker Hill’s original Mk 41 strikedown crane was trialled for underway rearmi
 
 Copy the [mod folder](../../content/workshop/tram) into Sea Power’s Mods folder as `TRAM`. The pack contains INIs and a thumbnail. The twelve SM-2 rounds in standard UNREP and the additional 100 rounds per ammunition type in TRAM are scenario allowances.
 
-## 0.1.0 unreleased
+## 0.1.0 · December 5, 2026
 
 Initial data for stock vessels in Sea Power 0.9.3-261116. To regenerate the overlays after a game update, run `python scripts/generate-tram.py "<StreamingAssets/original>"` from the repository root.
 

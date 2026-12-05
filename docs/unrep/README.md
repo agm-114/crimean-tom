@@ -551,6 +551,6 @@ Start Sea Power with UNREP, Controls & Settings, and the Sea Power CLI game brid
 python scripts/capture-unrep-workshop.py
 ```
 
-Use Python with Pillow, FFmpeg on PATH, and a matching seapower-cli with the camera and record commands. Pass `--cli PATH` if the executable is outside PATH. Use `--group alongside`, `--group menus`, or `--group astern` to redo one set. The script opens disposable scenarios and returns to the menu. It frames the ships using metre offsets and saves every screenshot at the full game resolution, including Unit Status menus.
+Use Python with Pillow, seapower-cli 0.2.3 and Game Bridge 0.2.8 or later. Pass `--cli PATH` to select a local build. Each group captures full-resolution stills in a disposable scenario and returns to the menu. [CLI capture changes](https://github.com/SEARATS/sp-cli/pull/2)
 
-The numbered JPEGs go in `artifacts/unrep/workshop/`, which Git ignores. Pass `--output DIRECTORY` to choose another folder. The camera presets, scenario and menu steps are the source for regenerating the pictures.
+Use `--group alongside`, `menus`, `astern` or `pools` to refresh part of the UNREP gallery in `artifacts/unrep/workshop/`. For the TRAM gallery, enable TRAM and use `--group tram`. Its default directory is `artifacts/tram/workshop/`. Pass `--output DIRECTORY` to choose another folder. The camera presets, scenario and menu steps are the source for regenerating the pictures.

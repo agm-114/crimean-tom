@@ -1,38 +1,38 @@
 # UNREP change notes
 
-## 0.2.19 unreleased
+## 0.2.19 | 2026-12-05
 
 - All seven stock replenishment ships carry role-based ammunition point pools. Pools can supply eligible rounds from any navy. Fixed cargo owns its named round even when the last unit is gone. Pool balances and remaining fixed cargo carry over in new saves.
 - Mod authors can set a ship's balances in `[UNREPAmmoPools]` and assign a round with `[General] UNREPAmmoPool`. Carrier aviation points remain separate.
 - Verified on Sea Power 0.9.3-261116. Sacramento supplied 12 of 13 requested SM-2s and kept its 64,000 area-defense points. Three 127 mm shells cost 117 points. The regression also checked an empty Sunburn stock, a Soviet pool supplying a US round, and a save-data round trip.
 
-## 0.2.18 unreleased
+## 0.2.18 | included in 0.2.19
 
 - Expand Fuel, Supplies, Missiles, Ballistic, or Misc directly in the inventory. Click an item total to see each magazine, mount, or hold. Search includes collapsed entries. Requires Controls & Settings 0.3.2.
 - Expand Chaff under Misc to inspect variants or set their individual minimums. Counted quantities use units. The Minimum retained column stays blank until a positive minimum is set.
 
-## 0.2.17 unreleased
+## 0.2.17 | included in 0.2.19
 
 - Supplies and transfer orders show ammunition designations and nicknames. Storage locations identify ammunition holds, cargo holds, and the tanks used for each supply.
 - Checked 471 stock ammunition definitions and 196 TRAM cargo references in English with native and NATO names. Verified the Supplies table aboard Sacramento in Sea Power 0.9.3-261116.
 
-## 0.2.16 unreleased
+## 0.2.16 | included in 0.2.19
 
 - Sacramento and Kilauea can replenish ship chaff and carrier common ammunition points in normal UNREP. A spent magazine-less chaff launcher can fire its replacement rounds.
 - In Sea Power 0.9.3-261116 with TRAM disabled, Sacramento and Kilauea each supplied Kitty Hawk with 35 chaff rounds and 775.5 carrier points. Kitty Hawk fired a replenished round after the Kilauea transfer.
 
-## 0.2.15 unreleased
+## 0.2.15 | included in 0.2.19
 
 - Kazbek and Kilauea bring receivers closer so their 400 ft hoses have slack after accounting for the hose on deck. A hose uncoupled for normal return can finish stowing as the ships drift apart.
 - Sacramento and Kilauea carry a scenario allowance of twelve SM-2 rounds for compatible ship magazines. Bunker Hill can receive these in its Mk 41; the optional TRAM pack enables heavier Tomahawk reloads and other hypothetical transfers.
 - All 48 receivers across two fleet trials received their ordered fuel and cleared station in Sea Power 0.9.3-261116. A separate ten-order run included Kazbek refuelling Shanghai II from either side, Kazbek with Yukan, and five Kilauea-Haruna transfers.
 
-## 0.2.14 unreleased
+## 0.2.14 | included in 0.2.19
 
 - Mission triggers can detect completed CONREP visits using a Boolean per supplier and receiver. Starting orders and fuel quantities are optional. See the scenario completion example in the UNREP guide.
 - The fleet trial automatically queues 24 receivers. In Sea Power 0.9.3-261116 each received 500 kg, cleared station and despawned. The last receiver cleared at 56:41 and all eight suppliers remained. On a second run, cancelling Ticonderoga kept it on the map while the other 23 receivers finished.
 
-## 0.2.13 unreleased
+## 0.2.13 | included in 0.2.19
 
 - CONREP waits for both ships to make at least 0.5 knots ahead. A stopped supplier keeps its receiver orders queued. If either ship stops during transfer, cargo pauses and the hose returns along the guide. Orders resume when the ships regain station underway.
 - The fuel row starts showing Transferring when a hose connects.
