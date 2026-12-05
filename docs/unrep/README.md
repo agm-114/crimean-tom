@@ -391,6 +391,23 @@ Sacramento and Kilauea each carry a scenario allowance of 800,000 common aircraf
 
 Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento and Kilauea each carry twelve as a scenario allowance. The optional [TRAM pack](../tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
 
+
+### Ship ammunition point pools
+
+A supplier can carry points for occasional requests alongside its fixed stocks. Each entry in the vessel INI sets a pool's starting balance and capacity. For example, Boris Chilikin carries these two missile pools among its stores.
+
+```ini
+[UNREPAmmoPools]
+Heavy anti-ship missiles=25000
+Area-defense missiles=18000
+```
+
+Its four fixed `wp_ss-n-22` Sunburns take precedence. After the fourth transfer, another Sunburn request needs physical stock. Other eligible heavy anti-ship missiles can still draw from the 25,000 points. Pool matching works across navies. The receiver must have space in an eligible magazine or launcher.
+
+UNREP charges the round's game ammunition point price for each whole round delivered from a pool. Set a minimum balance for a pool in Supplies. Carrier general ordnance has a separate balance. The seven stock replenishment ships have scenario allowances based on their roles. Kilauea has the largest ordnance allowance. The fuel tankers carry smaller gun ammunition and countermeasure inventories.
+
+The [round catalog](../../src/UNREP/ammunition-pools.txt) lists stock assignments. To register a modded round or change an assignment, set `UNREPAmmoPool=Heavy anti-ship missiles` and a positive `AmmoPoints` under its `[General]` section. Use the same pool name on the ship. Unclassified rounds and rounds without a positive price require physical stock.
+
 Transfers debit the source and credit compatible destination storage as work
 finishes. Individual rounds transfer by ammunition reference. A supply system
 with `UNREPAmmoByReference=True` carries individual rounds in its accountable

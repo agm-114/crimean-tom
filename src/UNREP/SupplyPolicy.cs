@@ -27,6 +27,8 @@ internal class SupplyPolicy
     }
     internal static double Available(Vessel ship, SupplyStock stock)
     {
+        if (stock.IsFixedCargo || stock.IsAmmoPool)
+            return Math.Max(0, stock.Withdrawable - For(ship).Minimum(stock.Key));
         double total = SupplyInventory.Transferable(ship, stock.Key).Sum(item => item.Withdrawable);
         return Math.Min(stock.Withdrawable, Math.Max(0, total - For(ship).Minimum(stock.Key)));
     }

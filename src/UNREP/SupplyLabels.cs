@@ -16,6 +16,13 @@ internal static class SupplyLabels
         string reference = slash < 0 ? "" : stock.Key[(slash + 1)..];
         if (kind is "fuel" or "aviation-fuel") return SupplyGroup.Fuel;
         if (kind is "unrep" or "ammo-points") return SupplyGroup.Supplies;
+        if (kind == "pool") return reference switch
+        {
+            "Anti-ship missiles" or "Heavy anti-ship missiles" or "Point-defense missiles"
+                or "Area-defense missiles" or "Land-attack missiles" => SupplyGroup.Missiles,
+            "Naval gun ammunition" or "Autocannon and CIWS" => SupplyGroup.Ballistic,
+            _ => SupplyGroup.Misc
+        };
         if (kind == "category") return reference.ToLowerInvariant() switch
         {
             "phoenix" or "harpoon" or "advancedarm" or "ovod" or "sovietadvancedasm" => SupplyGroup.Missiles,
