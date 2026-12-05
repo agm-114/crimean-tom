@@ -3,7 +3,6 @@ import argparse
 from contextlib import contextmanager
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 import time
@@ -23,13 +22,8 @@ def cli(*args):
 
 
 def control(query):
-    until = time.monotonic() + 12
-    while time.monotonic() < until:
-        ui = cli("inspect", "--where", query)
-        if ui["results"]:
-            return ui["snapshot"], ui["results"][0]
-        time.sleep(.25)
-    raise RuntimeError(f"Missing control: {query}")
+    ui = cli("wait-control", "--where", query, "--timeout", 12)
+    return ui["snapshot"], ui["results"][0]
 
 
 def action(query, verb="click", *args, checked=None):
@@ -77,16 +71,10 @@ def menu_shot(name, anchor):
     raise RuntimeError(f"The {anchor} panel was present but never visible in the screenshot.")
 
 
-
 def ship_shot(name, right, up, forward, yaw, pitch, distance, fov):
     cli("camera", "--ship", SUPPLIER, "--right", right, "--up", up, "--forward", forward,
         "--yaw", yaw, "--pitch", pitch, "--distance", distance, "--fov", fov)
-    # The recorder hides the HUD for its frames and restores the previous setting.
-    clip = staging / "frame.mp4"
-    cli("record", "--output", clip, "--seconds", 1, "--fps", 12)
-    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-ss", "0.5", "-i", str(clip),
-                    "-frames:v", "1", "-q:v", "2", str(staging / name)], check=True)
-    clip.unlink()
+    cli("screenshot", "--hide-hud", "--output", staging / name)
 
 
 def wait_for_rig(log, events):
@@ -136,6 +124,22 @@ def menus():
     menu_shot("07-vertrep-transfers.jpg", "VertrepShipSupplies")
 
 
+def ammunition(tram):
+    cli("wait-sim", "--seconds", 5, "--timeout", 60)
+    cli("pause")
+    action('Name == "UnitStatusWindow" && Type == "ToggleButton"', checked=True)
+    tab("Supplies")
+    action(named("EnableUnrep"), checked=True)
+    if tram:
+        action(named("SupplySearch"), "set-text", "--text", "109")
+        control('Type == "TextBlock" && Text.Contains("RGM-109C")')
+        menu_shot("01-tram-ammunition.jpg", "SupplyInventory")
+    else:
+        action(named("ToggleMissiles"), checked=True)
+        control('Type == "TextBlock" && Text.Contains("Area-defense missiles")')
+        menu_shot("10-ammunition-pools.jpg", "SupplyInventory")
+
+
 @contextmanager
 def mission(path):
     # load-scenario refuses to replace an active mission. Only unload our own scenario.
@@ -165,11 +169,12 @@ def mission(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", default="seapower-cli")
-    parser.add_argument("--output", type=Path, default=ROOT / "artifacts/unrep/workshop")
-    parser.add_argument("--group", choices=("all", "alongside", "menus", "astern"), default="all")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--group", choices=("all", "alongside", "menus", "astern", "pools", "tram"), default="all")
     options = parser.parse_args()
-    if options.group != "menus" and not shutil.which("ffmpeg"):
-        parser.error("Install FFmpeg and put it on PATH.")
+    if options.output is None:
+        mod = "tram" if options.group == "tram" else "unrep"
+        options.output = ROOT / "artifacts" / mod / "workshop"
     options.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=options.output) as directory:
         staging = Path(directory).resolve()
@@ -182,6 +187,9 @@ if __name__ == "__main__":
         if options.group in ("all", "menus"):
             with mission("docs/unrep/scenarios/vertrep-receivers.ini"):
                 menus()
+        if options.group in ("all", "pools", "tram"):
+            with mission("docs/unrep/scenarios/workshop.ini"):
+                ammunition(options.group == "tram")
         if options.group in ("all", "astern"):
             with player_log.open(encoding="utf-8", errors="replace") as log:
                 log.seek(0, 2)
