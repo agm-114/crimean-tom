@@ -122,7 +122,9 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         double rate = stock.Unit == "kg" ? SupplySettings.KgPerSecond
             : stock.Unit == "points" ? SupplySettings.PointsPerSecond : SupplySettings.ItemsPerSecond;
         credit += seconds * rate * lines;
-        double moved = Math.Min(credit, Math.Min(plan.Available, RemainingOrder(plan)));
+        // Native point stores are floats. Sub-point frame increments can round away on a large carrier.
+        double budget = stock.Unit == "points" ? Math.Floor(credit) : credit;
+        double moved = Math.Min(budget, Math.Min(plan.Available, RemainingOrder(plan)));
         if (stock.Whole) moved = Math.Floor(moved);
         foreach (var destination in SupplyInventory.Transferable(Target, stock.Key))
         {

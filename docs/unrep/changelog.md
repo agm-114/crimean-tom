@@ -1,5 +1,15 @@
 # UNREP change notes
 
+## 0.2.17 unreleased
+
+- Supplies and transfer orders show ammunition designations and nicknames. Storage locations identify ammunition holds, cargo holds, and the tanks used for each supply.
+- Checked 471 stock ammunition definitions and 196 TRAM cargo references in English with native and NATO names. Verified the Supplies table aboard Sacramento in Sea Power 0.9.3-261116.
+
+## 0.2.16 unreleased
+
+- Sacramento and Kilauea can replenish ship chaff and carrier common ammunition points in normal UNREP. A spent magazine-less chaff launcher can fire its replacement rounds.
+- In Sea Power 0.9.3-261116 with TRAM disabled, Sacramento and Kilauea each supplied Kitty Hawk with 35 chaff rounds and 775.5 carrier points. Kitty Hawk fired a replenished round after the Kilauea transfer.
+
 ## 0.2.15 unreleased
 
 - Kazbek and Kilauea bring receivers closer so their 400 ft hoses have slack after accounting for the hose on deck. A hose uncoupled for normal return can finish stowing as the ships drift apart.
