@@ -131,7 +131,7 @@ order. Omit `HoldWaypoints` to use the orbit.
 ## 0.1.3 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
-- Requires Controls & Settings 0.3.0 or newer.
+- Requires Controls & Settings 0.3.2 or newer.
 
 
 ## 0.1.2 unreleased
@@ -153,11 +153,10 @@ has been compiled against the installed assembly, but has not been verified in-g
 Adds a Supplies tab to Unit Status for player-controlled surface ships.
 For development context, verified behavior and a runnable demo, see the
 [development handoff](handoff.md).
-The Supplies tab monitors inventories with category/search filters, quantities,
-capacities, current use/production rates and minimum retained stocks. Identical stores in the same category
-share one row with summed quantities/capacities and a list of locations. Mounted
-weapons and magazine ammunition remain separate. Transfers use the underlying
-usable magazines rather than replacing them with a synthetic inventory.
+The Supplies table groups stocks by type. Click anywhere on a group row to see its items.
+When an item has several stores, click its total to see each location. For example,
+RIM-7M includes the SAM magazine and the rounds loaded in the Mk 29 launcher.
+Search also finds stocks in collapsed groups. Minimum retained stays blank for zero reserves.
 
 Enable UNREP and Enable VERTREP checkboxes expose separate Unit Status tabs for
 that ship. Both default off. UNREP lists compatible receiving ships with a queue

@@ -3,8 +3,36 @@ using SeaPower;
 
 namespace UNREP;
 
+internal enum SupplyGroup { Fuel, Supplies, Missiles, Ballistic, Misc, Chaff }
+
 internal static class SupplyLabels
 {
+    private static readonly Dictionary<string, SupplyGroup> ammoGroups = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static SupplyGroup InventoryGroup(SupplyStock stock)
+    {
+        int slash = stock.Key.IndexOf('/');
+        string kind = slash < 0 ? stock.Key : stock.Key[..slash];
+        string reference = slash < 0 ? "" : stock.Key[(slash + 1)..];
+        if (kind is "fuel" or "aviation-fuel") return SupplyGroup.Fuel;
+        if (kind is "unrep" or "ammo-points") return SupplyGroup.Supplies;
+        if (kind == "category") return reference.ToLowerInvariant() switch
+        {
+            "phoenix" or "harpoon" or "advancedarm" or "ovod" or "sovietadvancedasm" => SupplyGroup.Missiles,
+            _ => SupplyGroup.Misc
+        };
+        if (kind is not ("ammo" or "mounted")) return SupplyGroup.Misc;
+        if (ammoGroups.TryGetValue(reference, out var group)) return group;
+        var ini = Utils.openIniFile("/ammunition", "/" + reference + ".ini", logErrors: false);
+        return ammoGroups[reference] = ini?.readValue("General", "Type", SeaPower.Ammunition.Type.Unknown) switch
+        {
+            SeaPower.Ammunition.Type.Missile or SeaPower.Ammunition.Type.ASROC => SupplyGroup.Missiles,
+            SeaPower.Ammunition.Type.Projectile or SeaPower.Ammunition.Type.RBU or SeaPower.Ammunition.Type.AerialRocket
+                or SeaPower.Ammunition.Type.MLRS or SeaPower.Ammunition.Type.Bomb or SeaPower.Ammunition.Type.Cluster => SupplyGroup.Ballistic,
+            SeaPower.Ammunition.Type.Chaff => SupplyGroup.Chaff,
+            _ => SupplyGroup.Misc
+        };
+    }
     private static (string Language, bool Nato) locale;
     private static readonly Dictionary<string, string> rounds = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> categories = new(StringComparer.OrdinalIgnoreCase);
