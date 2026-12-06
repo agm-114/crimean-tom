@@ -98,13 +98,14 @@ internal class AlongsideStation(SupplyTransfer job)
     internal UnrepRigging.TransferHose? Hose => hoses.GetValueOrDefault(side);
     private readonly TransferPositions positions = new(job.Source.VP.Simple?._ini);
     private float ForwardOffset => positions.ForwardNm ?? Hose?.ForwardOffsetNm ?? 0;
-    private float Separation(int candidate)
+    private UnrepRigging.TransferHose? HoseFor(int candidate)
     {
         if (!hoses.TryGetValue(candidate, out var hose))
             hoses[candidate] = hose = job.Supplies.Any(s => s.Enabled && s.Stock.Category == "Fuel")
                 ? UnrepRigging.TransferHose.For(job.Source, job.Target, candidate, positions.StationNm) : null;
-        return hose?.SeparationNm ?? positions.StationNm;
+        return hose;
     }
+    private float Separation(int candidate) => HoseFor(candidate)?.SeparationNm ?? positions.StationNm;
     internal bool OwnsReceiver => receiver?.Owned == true;
     internal string State { get; private set; } = "Waiting for transfer station";
     private float HeadingError => Math.Abs(Mathf.DeltaAngle(job.Source.Heading.Value, job.Target.Heading.Value));
@@ -124,8 +125,9 @@ internal class AlongsideStation(SupplyTransfer job)
             side = new[] { preferred, -preferred }.FirstOrDefault(candidate =>
             {
                 if (used.Any(s => s.Side == candidate)) return false;
-                float separation = Separation(candidate);
-                var hose = hoses[candidate];
+                var hose = HoseFor(candidate);
+                if (hose == null && HoseFor(-candidate) != null) return false;
+                float separation = hose?.SeparationNm ?? positions.StationNm;
                 return (hose == null || hose.SharedRig.Length == 0 ||
                         !hose.SharedRigInUse && used.All(s => s.phase == Phase.Breakaway || s.Hose?.SharedRig != hose.SharedRig))
                     && AlongsideClearance.StationClear(job.Source, job.Target, candidate * separation, positions.ForwardNm ?? hose?.ForwardOffsetNm ?? 0);

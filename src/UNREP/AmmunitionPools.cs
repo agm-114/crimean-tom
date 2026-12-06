@@ -64,7 +64,7 @@ internal static class AmmunitionPools
         // Native supply-system loading skips zero and may leave the initial stock in its dictionary.
         foreach (var system in ship._obp._supplySystems)
         {
-            if (ship.VP.Simple?._ini?.readValue(system._sectionName, "UNREPAmmoByReference", false) != true) continue;
+            if (ship.VP.Simple?._ini?.doesKeyExist(system._sectionName, "UNREPAmmoByReference") != true) continue;
             foreach (var entry in system._accountableAmmunitionCapacity)
             {
                 string key = $"UNREP_Fixed_{system._sectionName}_{entry.Key}";

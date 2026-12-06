@@ -44,6 +44,7 @@ precedence over the vessel station, which can override its shared rig.
   `DeckFittingUu` with `|`. The last point connects to the outer hook.
 - Existing metre keys `Fitting`, `DeckFitting` and `DeckCoil` still work.
   If both forms occur in one section, the metre key takes precedence.
+- For fuel orders, the receiver prefers a side with matching fittings. If only one side matches, it waits for that station. Ship pairs without matching fittings can still transfer fuel without an animated hose.
 - Queued transfers use the supplier station's `HoseLengthMeters`. Omit it to
   make a receive-only station. Scripted lines can draw hose from both ships
   or specify a total in `[UNREPLineN]`. The deck
@@ -309,8 +310,9 @@ Fuel accepts the same overrides, including `FuelCapacityKg`,
 `FuelCapacityMultiplier`, `FuelStandardKgPerHour` and `FuelStandardMultiplier`.
 The bundled extensions tune provisions and spares using the
 [installed vessel survey](vessel-survey.md), which also lists the sourced cargo
-tanks and bunker overrides. `CargoFuelCapacityKg` is a per-unit value. That tank
-starts full, persists in saves, and supplies other ships alongside. The donor
+tanks and bunker overrides. For a UNREP cargo tank, set `CargoFuelCapacityKg` and optionally
+`CargoFuelKg` in the vessel's `[UNREP]` section. The tank starts full by default. Set the starting amount to
+zero for an empty tank. The amount is capped at capacity and persists in saves. The donor
 sends cargo before drawing from its own propulsion reserve, and the receiver
 fills its propulsion reserve first. Both use the same fuel retention floor.
 Deployment preserves an installed `supplies.ini`. Restart after editing INI files.
@@ -387,9 +389,9 @@ Turning, leaving range or exceeding speed pauses handling. The route planner
 does not evaluate a safe replenishment corridor; choose open water clear of land
 and other traffic. A stationary supplier does not start moving automatically.
 
-Sacramento and Kilauea each carry a scenario allowance of 800,000 common aircraft ammunition points and 100 rounds each of standard, early, late and RR-144 ship chaff. Queue the carrier or receiving ship in Supplies. Common points replenish the flight deck. Chaff transfers by matching round type and can refill a spent launcher directly when it has no magazine.
+Sacramento carries 1,200,000 general aviation ordnance points, 84 Phoenix missiles, 48 air-launched Harpoons and 160 air torpedoes. Kilauea carries 800,000 general aviation points. Both ships carry 100 rounds each of standard, early, late and RR-144 ship chaff. Queue the carrier or receiving ship in Supplies. Common points replenish the flight deck. Chaff transfers by matching round type and can refill a spent launcher directly when it has no magazine.
 
-Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento and Kilauea each carry twelve as a scenario allowance. The optional [TRAM pack](../tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
+Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento carries 96 and Kilauea carries 12 as scenario allowances. Sacramento also stocks ship-launched Harpoons, Standard and Sea Sparrow variants, ASROC, torpedoes, gun rounds and CIWS ammunition. Its three 16-inch stocks and 5-inch/38 stock match the stock Iowa's magazine counts. The optional [TRAM pack](../tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
 
 
 ### Ship ammunition point pools
@@ -404,7 +406,7 @@ Area-defense missiles=18000
 
 Its four fixed `wp_ss-n-22` Sunburns take precedence. After the fourth transfer, another Sunburn request needs physical stock. Other eligible heavy anti-ship missiles can still draw from the 25,000 points. Pool matching works across navies. The receiver must have space in an eligible magazine or launcher.
 
-UNREP charges the round's game ammunition point price for each whole round delivered from a pool. Set a minimum balance for a pool in Supplies. Carrier general ordnance has a separate balance. The seven stock replenishment ships have scenario allowances based on their roles. Kilauea has the largest ordnance allowance. The fuel tankers carry smaller gun ammunition and countermeasure inventories.
+UNREP charges the round's game ammunition point price for each whole round delivered from a pool. Set a minimum balance for a pool in Supplies. Carrier general ordnance has a separate balance. The seven stock replenishment ships have scenario allowances based on their roles. Sacramento has additional allowances for a US carrier group. The fuel tankers carry smaller gun ammunition and countermeasure inventories.
 
 The [round catalog](../../src/UNREP/ammunition-pools.txt) lists stock assignments. To register a modded round or change an assignment, set `UNREPAmmoPool=Heavy anti-ship missiles` and a positive `AmmoPoints` under its `[General]` section. Use the same pool name on the ship. Unclassified rounds and rounds without a positive price require physical stock.
 

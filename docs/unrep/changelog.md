@@ -1,5 +1,15 @@
 # UNREP change notes
 
+## 0.2.20 | 2026-12-06
+
+- Sacramento starts with 14,490,000 kg of marine fuel cargo, 7,170,000 kg of aviation fuel, 450,000 kg of food and 90,000 kg of spares. Its mixed load is based on figures shared by G3arJammer. The fixed SM-2MR Block II stock increases from 12 to 96 as a gameplay allowance.
+- Sacramento carries fixed carrier air-wing stores, escort missiles and ship ammunition, plus 1,200,000 general aviation points and a 1,400,000-point naval gun pool for other eligible rounds.
+- Mod authors can set `CargoFuelKg` in `[UNREP]` to set the initial stock of a UNREP cargo fuel tank. It defaults to the configured capacity and is capped at that capacity.
+- Verified the new starting quantities in Sacramento's Supplies tab in a fresh Sea Power 0.9.3-261116 scenario, including all 96 dedicated SM-2s and the mixed fuel and stores load.
+- In Sea Power 0.9.3-261116, the transfer check refilled Iowa's 16-inch and 5-inch magazines and supplied Bunker Hill with an SM-2 and a 5-inch round from fixed cargo. Kitty Hawk received Phoenix, Harpoon, air torpedoes and general ordnance through a queued alongside transfer.
+- Iowa-class battleships can supply fuel through a starboard hose and still receive on either side. If a ship pair can rig a fuel hose on only one side, receivers queue for that side.
+- Verified nine 500 kg fuel orders in Sea Power 0.9.3-261116, including a Spruance crossing from Iowa's port side, two receivers sharing Iowa's starboard station in sequence, and both Belknap variants receiving from Sacramento.
+
 ## 0.2.19 | 2026-12-05
 
 - All seven stock replenishment ships carry role-based ammunition point pools. Pools can supply eligible rounds from any navy. Fixed cargo owns its named round even when the last unit is gone. Pool balances and remaining fixed cargo carry over in new saves.
