@@ -135,7 +135,7 @@ def ammunition(tram):
         control('Type == "TextBlock" && Text.Contains("RGM-109C")')
         menu_shot("01-tram-ammunition.jpg", "SupplyInventory")
     else:
-        action(named("ToggleMissiles"), checked=True)
+        action(named("SupplySearch"), "set-text", "--text", "pool/")
         control('Type == "TextBlock" && Text.Contains("Area-defense missiles")')
         menu_shot("10-ammunition-pools.jpg", "SupplyInventory")
 
