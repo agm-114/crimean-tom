@@ -51,9 +51,9 @@ internal static class SupplyInventory
             ("Water", "Fresh water"), ("SpareParts", "Spare parts"),
         })
             bins.Add(new(key, name, SupplyTuning.Value(unit, key + "Capacity"), SupplyTuning.Value(unit, key)));
-        double cargoFuel = SupplyTuning.CargoFuelCapacity(unit);
-        if (cargoFuel > 0 && !unit._obp._supplySystems.Any(system => system.FuelCargoCapacity > 0))
-            bins.Add(new("CargoFuel", "Replenishment fuel", cargoFuel, cargoFuel));
+        double capacity = SupplyTuning.ShipQuantity(unit, "CargoFuelCapacityKg") ?? 0;
+        if (capacity > 0 && !unit._obp._supplySystems.Any(system => system.FuelCargoCapacity > 0))
+            bins.Add(new("CargoFuel", "Replenishment fuel", capacity, SupplyTuning.ShipQuantity(unit, "CargoFuelKg") ?? capacity));
         double aviationFuel = SupplyTuning.AviationFuelCapacity(unit);
         if (aviationFuel > 0) bins.Add(new("AviationFuel", "Aviation fuel", aviationFuel, SupplyTuning.Value(unit, "AviationFuel")));
         return bins;
