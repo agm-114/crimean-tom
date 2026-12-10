@@ -64,3 +64,7 @@ DistressFlareEffectPosition=0,0.007,0
 ```
 
 The Release build passed against the installed Sea Power assemblies. In-game verification is pending.
+
+## Demo videos
+
+Install the local demo with `examples/gunnery/Install-StarshellDemo.ps1` and load its midnight mission through `seapower-cli`. Frame the range vessel and run `./examples/gunnery/Record-StarshellDemo.ps1 -Clip midnight` before the flare appears. Choose `-Clip demo` for a 32-second cut. The recorder requires a Windows FFmpeg build with gdigrab and libx264. To encode an existing capture, pass `-InputVideo recording.mkv -StartSeconds 90` and adjust the start time to the shot. Use `-OutputDirectory` to keep another take. The clips stay local.

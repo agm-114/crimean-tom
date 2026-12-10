@@ -86,21 +86,24 @@
     "id": "crimean-tom",
     "title": "Crimean Tom",
     "modDirectory": "content/workshop/crimean-tom",
-    "copyOriginal": true,
-    "downloadUrl": "https://images.steamusercontent.com/ugc/12068345382285798153/FDF84F5B0AC6574F59BD991320843B90B7D14E38/",
+    "photoWidth": 1200,
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/2/20/AGM-84_Harpoon_launched_from_USS_Leahy_%28CG-16%29.jpg",
+    "publishedUrl": "https://images.steamusercontent.com/ugc/12068345382285798153/FDF84F5B0AC6574F59BD991320843B90B7D14E38/",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:AGM-84_Harpoon_launched_from_USS_Leahy_(CG-16).jpg",
     "author": "U.S. Department of Defense, photographer unknown",
-    "sha256": "28E647FD5115A846FA40EC97A0360E02DE2D2E97794A9C26C114DD44756537E8"
+    "sha256": "58D60D2569A5B56C68B2B59C4D69BE72BAB0A87F76D1EA82CB71F2CB22130FDF",
+    "publishedSha256": "28E647FD5115A846FA40EC97A0360E02DE2D2E97794A9C26C114DD44756537E8"
   },
   {
     "id": "tram",
     "title": "TRAM",
     "modDirectory": "content/workshop/tram",
-    "copyOriginal": true,
-    "downloadUrl": "https://images.steamusercontent.com/ugc/15202354301734788585/E62D241CF6E6D192F26A1C9953AE725256427D35/",
+    "downloadUrl": "https://www.navylookout.com/app/uploads/2024/10/VLS-Reload-at-Sea.jpg",
+    "publishedUrl": "https://images.steamusercontent.com/ugc/15202354301734788585/E62D241CF6E6D192F26A1C9953AE725256427D35/",
     "sourcePage": "https://www.navylookout.com/us-navy-successfully-transfers-mk-41-missile-canister-at-sea/",
     "author": "Original photographer unknown",
-    "sha256": "93F47BE91D33F6D4B810F16C35967B428DB51882AC1818D5367DB88D1AABDCCD"
+    "sha256": "975836F2956166E39D4EFAF10285B63FE5E6AB610D4E5B866B2CC7DCCFA305FA",
+    "publishedSha256": "93F47BE91D33F6D4B810F16C35967B428DB51882AC1818D5367DB88D1AABDCCD"
   },
   {
     "id": "drones",
