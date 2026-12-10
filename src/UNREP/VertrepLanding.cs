@@ -22,6 +22,8 @@ internal partial class VertrepLanding : IDisposable
     private RecoveryPoint? point;
     private bool holding;
     private float orbitAngle;
+    private int holdIndex;
+    private readonly HoldingPattern holdingPattern;
     private bool reserved;
     private Vector3 gate;
     private Vector3 landingEntry;
@@ -46,6 +48,7 @@ internal partial class VertrepLanding : IDisposable
     {
         this.aircraft = aircraft;
         this.ship = ship;
+        holdingPattern = new(ship.VP.Simple?._ini);
         this.flight = flight;
         controllable = aircraft.IsControllable;
         Active[aircraft] = this;
@@ -163,10 +166,11 @@ internal partial class VertrepLanding : IDisposable
             flight.ReleaseSpeed();
             Vector3 local = ship.transform.InverseTransformPoint(aircraft.transform.position);
             orbitAngle = Mathf.Atan2(local.x, local.z);
+            holdIndex = holdingPattern.Nearest(local) - 1;
             AdvanceOrbit();
             holding = true;
         }
-        else if (flight.Distance < 0.1f) AdvanceOrbit();
+        else if (flight.Distance < holdingPattern.ArrivalNm) AdvanceOrbit();
         Status = reason;
     }
     private void AdvanceOrbit()
@@ -174,8 +178,8 @@ internal partial class VertrepLanding : IDisposable
         // This visit's ship is the pickup or delivery destination, not always the supplier.
         // Advance before reaching each point so native flight controls keep the aircraft moving.
         orbitAngle = Mathf.Repeat(orbitAngle + Mathf.PI / 6, Mathf.PI * 2);
-        flight.Follow(ship, Mathf.Sin(orbitAngle) * 0.5f, -Mathf.Cos(orbitAngle) * 0.5f,
-            "VERTREP holding orbit", height: Utils.heightInMeterToUnity(150));
+        var waypoint = holdingPattern.Next(ref holdIndex, orbitAngle);
+        flight.Follow(ship, waypoint.x, -waypoint.z, "VERTREP holding orbit", Utils.heightInFeetToUnity(waypoint.y));
     }
     private void Follow(Vector3 position)
     {

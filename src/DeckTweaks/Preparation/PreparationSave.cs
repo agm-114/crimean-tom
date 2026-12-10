@@ -40,6 +40,11 @@ internal static class PreparationSave
                 && fields[5] == task._callsignIndex.ToString() && fields[6] == task.LaunchCount.ToString());
             if (record == null) continue;
             records.Remove(record);
+            if (record.Contains("DeckTweaksFlightDeck"))
+            {
+                Guid.TryParse(record.FirstOrDefault(field => field.StartsWith("DeckGroup="))?["DeckGroup=".Length..], out var group);
+                LaunchStaging.SetOrder(task, DeckOrder.FlightDeck, group);
+            }
             string? saved = record.Skip(14).FirstOrDefault(field => field.StartsWith(Tag, StringComparison.Ordinal));
             // Old saves retain native timing; there is no accurate store state to reconstruct.
             if (saved == null || task.LaunchCount <= 0) continue;

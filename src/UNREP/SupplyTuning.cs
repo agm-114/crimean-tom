@@ -90,17 +90,13 @@ internal static class SupplyTuning
             ConfigValue(settings.Current, formula.Section, prefix + suffix, fallback, max);
     }
 
-    internal static double CargoFuelCapacity(Vessel ship)
-    {
-        const string key = "CargoFuelCapacityKg";
-        return ReadNumber(installed, ship.VP._objectIniName, key, MaxQuantity, strict: false)
-            ?? ReadNumber(ship.VP.Simple?._ini, UnitSection, key, MaxQuantity, strict: false) ?? 0;
-    }
+    internal static double? ShipQuantity(Vessel ship, string key) =>
+        ReadNumber(installed, ship.VP._objectIniName, key, MaxQuantity, strict: false)
+        ?? ReadNumber(ship.VP.Simple?._ini, UnitSection, key, MaxQuantity, strict: false);
 
     internal static double AviationFuelCapacity(Vessel ship) =>
         ship._obp._flightDeck?._vehiclesOnBoard.Count > 0 ? Value(ship, "AviationFuelCapacity")
-        : ReadNumber(installed, ship.VP._objectIniName, "AviationFuelCapacityKg", MaxQuantity, strict: false)
-            ?? ReadNumber(ship.VP.Simple?._ini, UnitSection, "AviationFuelCapacityKg", MaxQuantity, strict: false) ?? 0;
+        : ShipQuantity(ship, "AviationFuelCapacityKg") ?? 0;
 
     internal static double Scale(double baseAmount, double perTonne, double displacement, double multiplier) =>
         Math.Clamp((baseAmount + perTonne * (double.IsFinite(displacement) ? Math.Max(0, displacement) : 0))

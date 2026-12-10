@@ -31,3 +31,8 @@
 	path = external/crash-reports
 	url = https://github.com/SEARATS/crash-reports.git
 	update = none
+[submodule "external/jmsdf"]
+	path = external/jmsdf
+	url = https://github.com/agm-114/jmsdf.git
+	branch = main
+	update = none
