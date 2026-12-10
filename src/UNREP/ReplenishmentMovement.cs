@@ -94,12 +94,24 @@ internal class AlongsideStation(SupplyTransfer job)
     internal bool Released { get; private set; }
     internal bool Failed { get; private set; }
     internal int Side => side;
+    private readonly Dictionary<int, UnrepRigging.TransferHose?> hoses = [];
+    internal UnrepRigging.TransferHose? Hose => hoses.GetValueOrDefault(side);
+    private readonly TransferPositions positions = new(job.Source.VP.Simple?._ini);
+    private float ForwardOffset => positions.ForwardNm ?? Hose?.ForwardOffsetNm ?? 0;
+    private UnrepRigging.TransferHose? HoseFor(int candidate)
+    {
+        if (!hoses.TryGetValue(candidate, out var hose))
+            hoses[candidate] = hose = job.Supplies.Any(s => s.Enabled && s.Stock.Category == "Fuel")
+                ? UnrepRigging.TransferHose.For(job.Source, job.Target, candidate, positions.StationNm) : null;
+        return hose;
+    }
+    private float Separation(int candidate) => HoseFor(candidate)?.SeparationNm ?? positions.StationNm;
     internal bool OwnsReceiver => receiver?.Owned == true;
     internal string State { get; private set; } = "Waiting for transfer station";
     private float HeadingError => Math.Abs(Mathf.DeltaAngle(job.Source.Heading.Value, job.Target.Heading.Value));
     private Vector3 Offset => (job.Target.transform.position - job.Source.transform.position) / 27.559496f;
     private float Lateral => Vector3.Dot(Offset, job.Source.transform.right);
-    private float Tolerance => (float)SupplySettings.StationToleranceNm;
+    private float Tolerance => positions.ToleranceNm;
 
     internal bool Update(bool ending, double seconds)
     {
@@ -108,15 +120,23 @@ internal class AlongsideStation(SupplyTransfer job)
         {
             if (ending) { Released = true; return false; }
             var used = SupplyTransfers.Jobs.Where(other => other != job && !other.Finished && other.Source == job.Source)
-                .Select(other => other.Station?.Side ?? 0).ToArray();
+                .Select(other => other.Station).OfType<AlongsideStation>().Where(s => s.Side != 0 && !s.Released).ToArray();
             int preferred = Lateral < 0 ? -1 : 1;
-            side = new[] { preferred, -preferred }.FirstOrDefault(candidate => !used.Contains(candidate)
-                && AlongsideClearance.StationClear(job.Source, job.Target, candidate));
+            side = new[] { preferred, -preferred }.FirstOrDefault(candidate =>
+            {
+                if (used.Any(s => s.Side == candidate)) return false;
+                var hose = HoseFor(candidate);
+                if (hose == null && HoseFor(-candidate) != null) return false;
+                float separation = hose?.SeparationNm ?? positions.StationNm;
+                return (hose == null || hose.SharedRig.Length == 0 ||
+                        !hose.SharedRigInUse && used.All(s => s.phase == Phase.Breakaway || s.Hose?.SharedRig != hose.SharedRig))
+                    && AlongsideClearance.StationClear(job.Source, job.Target, candidate * separation, positions.ForwardNm ?? hose?.ForwardOffsetNm ?? 0);
+            });
             if (side == 0) { State = "Waiting for a clear station"; return false; }
             receiver = new(job.Target);
-            Begin(Phase.Rendezvous);
+            Begin(CanJoinAlongside() ? Phase.Alongside : Phase.Rendezvous);
         }
-        if (!receiver.Owned) { Release(); State = "Movement order replaced"; return false; }
+        if (!receiver.Owned) { Failed = true; Release(); State = "Movement order replaced"; return false; }
         if (ending && phase != Phase.Breakaway) Begin(Phase.Breakaway);
 
         float sourceSpeed = Math.Max(0, job.Source._velocityInKnots);
@@ -133,13 +153,12 @@ internal class AlongsideStation(SupplyTransfer job)
         {
             State = "Breaking away";
             // Clearing the lateral boundary is sufficient; do not chase an exact moving point.
-            if (side * Lateral >= SupplySettings.BreakawayNm - Tolerance) { Release(); return false; }
+            if (side * Lateral >= positions.BreakawayNm - Tolerance) { Release(); return false; }
         }
         else if (phase == Phase.Rendezvous)
         {
             State = gap > Tolerance ? "Rendezvous" : "Aligning astern";
-            if (gap <= Tolerance && heading <= SupplySettings.HeadingTolerance
-                && relativeSpeed <= SupplySettings.RelativeSpeedTolerance && steadySeconds >= 5)
+            if (CanJoinAlongside() || gap <= Tolerance && heading <= SupplySettings.HeadingTolerance)
             { Begin(Phase.Alongside); return false; }
         }
         else
@@ -155,7 +174,7 @@ internal class AlongsideStation(SupplyTransfer job)
         }
 
         if (phase != Phase.Breakaway) return false;
-        float error = Math.Max(0, (float)SupplySettings.BreakawayNm - side * Lateral);
+        float error = Math.Max(0, positions.BreakawayNm - side * Lateral);
         if (error < bestError - 0.005f) { bestError = error; stalledSeconds = 0; }
         else stalledSeconds += seconds;
         if (stalledSeconds >= 300)
@@ -167,13 +186,25 @@ internal class AlongsideStation(SupplyTransfer job)
         return false;
     }
 
+    private bool CanJoinAlongside()
+    {
+        float across = side * Lateral - Separation(side);
+        float astern = ForwardOffset - Vector3.Dot(Offset, job.Source.transform.forward);
+        // A receiver already aft and outboard can close diagonally on its own side.
+        // Leave room for steering onto the parallel course before reaching the beam.
+        return HeadingError <= SupplySettings.HeadingTolerance
+            && across >= -Tolerance && across <= Tolerance + Mathf.Max(0, astern) * 0.5f
+            && !AlongsideClearance.CorridorsOverlap(job.Source, job.Target);
+    }
+
     private void Begin(Phase next)
     {
         phase = next;
         onStation = false;
         ResetProgress();
-        float astern = next == Phase.Rendezvous ? (float)SupplySettings.RendezvousNm : 0;
-        float lateral = next == Phase.Breakaway ? (float)SupplySettings.BreakawayNm : (float)SupplySettings.StationNm;
+        float astern = next == Phase.Rendezvous ? positions.RendezvousNm
+            : next == Phase.Alongside ? -ForwardOffset : 0;
+        float lateral = next == Phase.Breakaway ? positions.BreakawayNm : Separation(side);
         receiver!.Follow(job.Source, side * lateral, astern, next == Phase.Rendezvous ? "UNREP rendezvous"
             : next == Phase.Alongside ? "UNREP alongside" : "UNREP breakaway", leadNm: 0.15f);
     }
@@ -185,7 +216,8 @@ internal class AlongsideStation(SupplyTransfer job)
         float alignment = Vector3.Dot(job.Target.transform.forward, job.Source.transform.forward);
         float closingSpeed = job.Target._velocityInKnots * alignment - sourceSpeed;
         // Compensate for the forward speed lost while steering toward the station.
-        float desired = sourceSpeed / Math.Max(0.5f, alignment) + ahead * 10 - closingSpeed * 0.5f;
+        // Close the fore/aft gap over roughly a minute as the hulls align.
+        float desired = sourceSpeed / Math.Max(0.5f, alignment) + ahead * 55 - closingSpeed * 0.5f;
         bool maneuvering = across > Tolerance || heading > SupplySettings.HeadingTolerance;
         if (maneuvering) desired = Math.Max(desired, 3 + Math.Min(3, across * 10));
         float maximum = Math.Min((float)SupplySettings.MaxSpeed, job.Target.MaxForwardSpeedInKnots);
@@ -195,15 +227,21 @@ internal class AlongsideStation(SupplyTransfer job)
     }
 
     private void ResetProgress() { bestError = float.MaxValue; stalledSeconds = 0; }
-    internal void Release() { receiver?.Restore(); Released = true; }
+    internal void Release() { Hose?.ReturnAlongGuide(); receiver?.Restore(); Released = true; }
 }
 
 [HarmonyPatch(typeof(ObjectCollisionAvoidance), nameof(ObjectCollisionAvoidance.UnitToAvoid), MethodType.Setter)]
 internal static class AlongsideClearance
 {
-    internal static bool StationClear(Vessel source, Vessel receiver, int side)
+    private const float HullMarginNm = 0.015f;
+    // Keep a steering margin beyond the point where collision avoidance takes over.
+    internal static float ParallelSeparationNm(Vessel supplier, Vessel receiver) =>
+        (supplier.Compartments.getBounds().size.x + receiver.Compartments.getBounds().size.x) / (2 * 27.559496f)
+        + 2 * HullMarginNm;
+
+    internal static bool StationClear(Vessel source, Vessel receiver, float lateralNm, float forwardNm)
     {
-        Vector3 station = source.transform.position + source.transform.right * (side * (float)SupplySettings.StationNm * 27.559496f);
+        Vector3 station = source.transform.position + (source.transform.right * lateralNm + source.transform.forward * forwardNm) * 27.559496f;
         Vector3 hull = receiver.Compartments.getBounds().size;
         return !source._taskforce.PlottingTable.Vehicles.Any(vehicle => vehicle.Object != null
             && vehicle.Object != source && vehicle.Object != receiver && !vehicle.Object.IsAirUnit && !vehicle.Object.IsDestroyed
@@ -257,7 +295,7 @@ internal static class AlongsideClearance
     }
     private static float Clearance(Vector3 axis, float size, ObjectBase other, Vector3 hull) =>
         (size + Math.Abs(Vector3.Dot(other.transform.right, axis)) * hull.x
-            + Math.Abs(Vector3.Dot(other.transform.forward, axis)) * hull.z) / 2 + 0.015f * 27.559496f;
+            + Math.Abs(Vector3.Dot(other.transform.forward, axis)) * hull.z) / 2 + HullMarginNm * 27.559496f;
 }
 
 internal static class SupplySpeedLimits

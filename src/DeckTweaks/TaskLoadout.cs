@@ -14,15 +14,15 @@ public class TaskLoadout : INotifyPropertyChanged
     public bool CanChange => !task._isCancelled && task.LaunchCount > 0
         && task._flightDeck._baseObject.AcceptsOrdersFromPlayer
         && !task._flightDeck.LaunchesDisabled && !task._flightDeck.DisabledByMission
-        && task._flightDeck.FlightDeckTasks.Contains(task)
+        && task._flightDeck.FlightDeckTasks.Contains(task) && !task._flightDeck._flightDeckTasksToRemove.Contains(task)
         && task._stateMachine.CurrentState is HandleAwaitDeckSpaceTask or HandleAwaitGroundCrewTask
-            or HandleReadyUpTask or HandleAwaitSpawnTask;
+            or HandleReadyUpTask or HandleAwaitSpawnTask or HandlePendingLaunchTask;
     public Loadout[] Loadouts { get; }
     internal bool TimingExpanded { get; set; }
     internal bool CanShowTiming => task.LaunchCount > 0
         && task._stateMachine.CurrentState is HandleAwaitDeckSpaceTask or HandleAwaitGroundCrewTask
             or HandleReadyUpTask or AbortPreparation;
-    internal bool CanResize => CanChange && CanShowTiming && task._ltp._groundCargo.Count == 0
+    internal bool CanResize => CanChange && Count == task._ltp._launchCount && task._ltp._groundCargo.Count == 0
         && !task._ltp._fromScript && task._ltp._airStrike == null && task._ltp._civRoute == null
         && TaskPreparation.Find(task) != null;
     internal int Count => task.LaunchCount;
@@ -136,24 +136,28 @@ public class TaskLoadout : INotifyPropertyChanged
         string callsign = squadron.Callsigns[task._callsignIndex];
         int index = deck.FlightDeckTasks.IndexOf(task);
         int count = task.LaunchCount;
-        bool allowLaunch = task.launchAllowed;
+        DeckOrder order = LaunchStaging.Order(task);
         Loadout original = SelectedLoadout;
         PreparationLoadout? originalTarget = preparation?.Batch.Aircraft[0].Target;
-        List<GroundCargoManifestEntry> cargo = [.. task._ltp._groundCargo];
+        // Spawned members of a batch still use the original launch parameters.
+        var old = task._ltp;
+        LaunchTaskParameters parameters = new()
+        {
+            _launchCount = count, _missionType = old._missionType, _patrolZoneID = old._patrolZoneID,
+            _airStrike = old._airStrike, _civRoute = old._civRoute, _fromScript = old._fromScript,
+            _waypoints = [.. old._waypoints], _groundCargo = [.. old._groundCargo],
+        };
         // Abort refunds the old weapons and aircraft; creation reserves the new loadout normally.
         HangarPreparation.ChangingLoadout = true;
         try
         {
             deck.abortLaunchTask(task._uid);
-            task._ltp._launchCount = count;
-            task._ltp._skipReadyUp = false;
-            task._ltp._groundCargo = cargo;
             PendingLaunchTask replacement = deck.createLaunchTask(task.VehicleType, loadout, squadron, callsign,
-                task._ltp, allowLaunch: false, readyUpTime: loadout._readyUpDuration);
+                parameters, allowLaunch: false, readyUpTime: loadout._readyUpDuration);
             if (replacement == null)
             {
                 replacement = deck.createLaunchTask(task.VehicleType, original, squadron, callsign,
-                    task._ltp, allowLaunch, readyUpTime: original._readyUpDuration);
+                    parameters, allowLaunch: false, readyUpTime: original._readyUpDuration);
                 target = originalTarget;
             }
             if (replacement == null)
@@ -164,6 +168,7 @@ public class TaskLoadout : INotifyPropertyChanged
                 return null;
             }
             if (preparation != null && target != null) preparation.Transfer(replacement, target);
+            LaunchStaging.SetOrder(replacement, order);
             replacement._formation = task._formation;
             replacement.Launched = task.Launched;
             deck.FlightDeckTasks.Move(deck.FlightDeckTasks.IndexOf(replacement), index);

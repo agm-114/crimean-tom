@@ -10,8 +10,9 @@ Tonnages below use the game's displacement field.
 | --- | ---: | ---: | --- |
 | Replenishment ships tagged RAS | 7 | 904–53,000 | 2× initial and maximum food, water and spares unless a sourced value is available. |
 | Carrier, landing and transport ships | 22 | 540–100,000 | 1.5× initial and maximum food, water and spares, food and spare-parts use, and water production. |
-| Other powered surface units | 204 | 1–253,000 | Displacement defaults with sourced bunker, aviation fuel, and water exceptions. |
+| Other powered surface units | 203 | 1–253,000 | Displacement defaults with sourced bunker, aviation fuel, and water exceptions. |
 | Surface definitions with zero listed forward speed | 5 | 0.1–0.3 | No unit overrides. Four rafts or pods and one sea mine. |
+| Aircraft test fixture under vessels | 1 | - | Excluded from surface receiving points. |
 | Submarines | 56 | 455–22,500 | Outside UNREP's surface inventory. |
 
 RAS takes priority for the dual-role Delvar. The carrier group includes CVS but
@@ -71,3 +72,23 @@ full. Leaf starts with its water cargo full and half of its own water stowage.
 
 The [Iowa config](../../src/UNREP/unit_extensions/usn_bb_iowa_unrep.ini) also
 uses Missouri's published fresh water capacity, rounded to 905 tonnes.
+
+## Stock alongside rigging
+
+Sacramento, Boris Chilikin and Kilauea have identifiable coiled hoses on both
+sides of their stock models. Each side has its own attachment, deck coil and
+stowed mesh mask. The three profiles use 400 ft as the simulated hose length.
+
+Sacramento and Boris Chilikin each have a second stowed hose on both sides. Their aft station profiles use separate stock hose masks and material samples. Twenty-eight stock large-combatant profiles have a second receiving point on each side. Those aft points approximate landings at the modeled weather-deck edge. The Boghammar keeps one receiving point per side.
+
+Kazbek can supply either side from one hanging hose on its forward kingpost. The scripted astern demonstration uses the starboard stern reel. Each physical hose has its own material sample.
+Delvar, T2 and the Leaf/Sealift Pacific hull also have receiving points only.
+Their stock models did not yield an identifiable alongside fuel rig.
+
+## EuroMod
+
+The 27 packs in the [EuroMod collection](https://steamcommunity.com/workshop/filedetails/?id=3786992556) contain 283 powered surface-vessel definitions and 42 submarines. The surface ships receive on either side. Teide and Montt also have animated supply rigs on both sides, matched to the hoses modeled on each tanker.
+
+Four receivers reference OBJ files supplied outside the collection. São Paulo uses `Clem3.obj`, the Brazilian Type 22 uses `Type_22.obj`, and both Van Speijk variants use `nl_Vanspeijk_EARLY.obj`. Their `UseLoadedDeckEdge` stations sample the named hull when Sea Power loads it. These four placements depend on the installed model.
+
+To regenerate fleet profiles, pass the game's Sea Power_Data directory and `--fleet` followed by the installed pack directories to `scripts/generate-unrep-stations.py`. The generator preserves hand-authored supplier stations.

@@ -7,6 +7,7 @@ using Noesis;
 using UI;
 using SeaPower;
 using SeapowerUI;
+using SeapowerUI.ViewModels;
 
 namespace DeckTweaks;
 
@@ -16,6 +17,7 @@ internal static class LoadoutColumn
     private const string PickerTag = "DeckTweaks.Loadout";
     private const string StateTag = "DeckTweaks.State";
     private const string TimingTag = "DeckTweaks.Timing";
+    private const string ActionsTag = "DeckTweaks.Actions";
     private const float LoadoutWidth = 180;
     private static readonly ConditionalWeakTable<PendingLaunchTask, TaskLoadout> Rows = new();
     private static readonly ConditionalWeakTable<FrameworkElement, TaskLoadout> BoundRows = new();
@@ -40,7 +42,15 @@ internal static class LoadoutColumn
         if (!Equals(sender, args.Source)) return;
         if (sender is not ListView { View: GridView view } list
             || list.ItemsSource is not ObservableCollection<FlightDeckTask>
-            || view.Columns.Any(column => column.Header is Grid { Tag: TimingTag })) return;
+            || view.Columns.Count < 5 || view.Columns.Any(column => column.Header is Grid { Tag: TimingTag })) return;
+        list.Background = TableBrush;
+        var actions = view.Columns[4];
+        list.Resources[ActionsTag] = actions.CellTemplate;
+        actions.CellTemplate = (DataTemplate)GUI.ParseXaml("""
+            <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+                <Border Tag="DeckTweaks.Actions" VerticalAlignment="Center"/>
+            </DataTemplate>
+            """);
         view.Columns[0].DisplayMemberBinding = null;
         view.Columns[0].CellTemplate = (DataTemplate)GUI.ParseXaml("""
             <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
@@ -64,6 +74,25 @@ internal static class LoadoutColumn
                 <Border Tag="DeckTweaks.Timing" VerticalAlignment="Center"/>
             </DataTemplate>
             """);
+        // Noesis keeps the original cell presenters for rows realized before Loaded.
+        var columns = view.Columns.ToArray();
+        view.Columns.Clear();
+        foreach (var column in columns) view.Columns.Add(column);
+        void SizeColumns()
+        {
+            // The native grid sizes to the longest Info string. Reserve the order picker first.
+            float width = list.ActualWidth - 22;
+            if (width < 1) return;
+            float actionsWidth = Math.Clamp(width * .22f, 128f, 220f);
+            float body = Math.Max(0, width - actionsWidth);
+            columns[0].Width = body * .20f;
+            columns[1].Width = body * .09f;
+            columns[2].Width = body * .19f;
+            info.Width = body * .52f;
+            actions.Width = actionsWidth;
+        }
+        SizeColumns();
+        list.SizeChanged += (_, _) => SizeColumns();
     }
 
     private static void OnPickerLoaded(object sender, RoutedEventArgs args)
@@ -89,6 +118,11 @@ internal static class LoadoutColumn
     private static void OnCellLoaded(object sender, RoutedEventArgs args)
     {
         if (!Equals(sender, args.Source) || sender is not Border border) return;
+        if (border.Tag as string == ActionsTag)
+        {
+            if (border.Child == null) new ActionsCell(border);
+            return;
+        }
         if (border.Tag as string == TimingTag)
         {
             if (border.Child == null) new TimingCell(border);
@@ -216,8 +250,98 @@ internal static class LoadoutColumn
         ToolTipService.SetShowDuration(element, 60000);
     }
 
+    private static readonly Brush TableBrush = new SolidColorBrush(Color.FromRgb(36, 38, 41));
+    private static readonly Brush FieldBrush = new SolidColorBrush(Color.FromRgb(62, 62, 62));
+
+    private class ActionsCell
+    {
+        private readonly Border host;
+        private readonly StackPanel actions = new() { Orientation = Orientation.Horizontal };
+        private readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal };
+        private readonly ChoicePicker<DeckOrder> orders = new([], selectedIndex: -1);
+        private FlightDeckTask? task;
+        private bool refreshing;
+
+        internal ActionsCell(Border host)
+        {
+            this.host = host;
+            var picker = orders.Control;
+            picker.Name = "DeckOrderPicker";
+            picker.MinWidth = 120;
+            picker.Background = FieldBrush;
+            picker.VerticalAlignment = VerticalAlignment.Center;
+            actions.Children.Add(picker);
+            actions.Children.Add(buttons);
+            picker.MouseEnter += (_, _) => { if (task is LaunchTask && !picker.IsDropDownOpen) Refresh(); };
+            picker.SelectionChanged += (_, _) =>
+            {
+                if (refreshing || !orders.TryGetValue(out var order)) return;
+                if (task is PendingLaunchTask p && LaunchStaging.Order(p) != order) LaunchStaging.SetOrder(p, order);
+                else if (task is LaunchTask launch) LaunchStaging.OrderParked(launch, order);
+            };
+            host.Loaded += (_, _) => Bind(host.DataContext as FlightDeckTask);
+            host.DataContextChanged += (_, _) => { if (host.IsLoaded) Bind(host.DataContext as FlightDeckTask); };
+            host.Unloaded += (_, _) => Bind(null);
+            Bind(host.DataContext as FlightDeckTask);
+        }
+
+        private void Bind(FlightDeckTask? next)
+        {
+            if (task != null)
+            {
+                task.Commands.CollectionChanged -= CommandsChanged;
+                task._stateMachine.OnStateChanged -= StateChanged;
+            }
+            task = next;
+            if (task != null)
+            {
+                task.Commands.CollectionChanged += CommandsChanged;
+                task._stateMachine.OnStateChanged += StateChanged;
+            }
+            Refresh();
+        }
+
+        private void CommandsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args) => Refresh();
+        private void StateChanged(object? sender, OnStateChangedEventArgs args) => Refresh();
+
+        private static string Label(DeckOrder order) => order == DeckOrder.FlightDeck ? "Flight Deck" : order.ToString();
+
+        private void Refresh()
+        {
+            if (task == null) return;
+            bool pending = task is PendingLaunchTask && task._flightDeck._baseObject is Vessel &&
+                task._flightDeck._baseObject.AcceptsOrdersFromPlayer;
+            bool parked = task is LaunchTask l && LaunchStaging.Held(l);
+            if (!pending && !parked)
+            {
+                if (host.Child is ContentControl original) original.Content = task;
+                else host.Child = new ContentControl { Content = task, ContentTemplate = host.TryFindResource(ActionsTag) as DataTemplate };
+                return;
+            }
+            refreshing = true;
+            try
+            {
+                if (host.Child != actions) host.Child = actions;
+                DeckOrder current = pending ? LaunchStaging.Order((PendingLaunchTask)task) : DeckOrder.FlightDeck;
+                DeckOrder[] choices = pending ? [DeckOrder.Launch, DeckOrder.Preparation, DeckOrder.FlightDeck, DeckOrder.Storage]
+                    : LaunchStaging.CanStoreGroup((LaunchTask)task) ? [DeckOrder.Launch, DeckOrder.FlightDeck, DeckOrder.Storage]
+                    : [DeckOrder.Launch, DeckOrder.FlightDeck];
+                orders.Replace(choices, Label, Array.IndexOf(choices, current), preserveSelection: false);
+                buttons.Children.Clear();
+                foreach (var cmd in task.Commands)
+                {
+                    if (LaunchStaging.IsLaunchCommand(cmd) || Equals(cmd.Label, Singleton<LanguageResourceHandler>.Instance.getText("Windows", "Abort"))
+                        || Equals(cmd.Label, "Cancel Abort")) continue;
+                    buttons.Children.Add(new Button { Content = cmd.Label, Command = cmd.Command, ToolTip = cmd.ToolTip });
+                }
+            }
+            finally { refreshing = false; }
+        }
+    }
+
     private class StateCell
     {
+        private ListViewItem? container;
         private readonly TextBlock count = new() { VerticalAlignment = VerticalAlignment.Center };
         private readonly Button add = ResizeButton("DeckBatchAdd", "+", "Add an aircraft");
         private readonly Button remove = ResizeButton("DeckBatchRemove", "−", "Remove the last aircraft");
@@ -256,14 +380,30 @@ internal static class LoadoutColumn
 
         private void Bind(Border host, FlightDeckTask? next)
         {
-            if (task != null) task.PropertyChanged -= RefreshLabel;
+            if (task != null)
+            {
+                task.PropertyChanged -= RefreshLabel;
+                task._flightDeck.FlightDeckTasks.CollectionChanged -= GroupChanged;
+            }
             if (row != null) row.PropertyChanged -= RefreshOptions;
             task = next;
             row = next == null ? null : Row(host);
-            if (task != null) task.PropertyChanged += RefreshLabel;
+            if (task != null)
+            {
+                DependencyObject? parent = host;
+                while (parent != null && parent is not ListViewItem) parent = VisualTreeHelper.GetParent(parent);
+                container = parent as ListViewItem;
+                task.PropertyChanged += RefreshLabel;
+                task._flightDeck.FlightDeckTasks.CollectionChanged += GroupChanged;
+            }
             if (row != null) row.PropertyChanged += RefreshOptions;
             BindStatus(label, row);
             Refresh();
+        }
+
+        private void GroupChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+        {
+            if (args.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Replace) Refresh();
         }
 
         private void RefreshOptions(object? sender, PropertyChangedEventArgs args)
@@ -273,7 +413,7 @@ internal static class LoadoutColumn
 
         private void RefreshLabel(object? sender, PropertyChangedEventArgs args)
         {
-            if (args.PropertyName == nameof(FlightDeckTask.FlightDeckTaskLabel)) UpdateLabel();
+            if (args.PropertyName == nameof(FlightDeckTask.FlightDeckTaskLabel) || args.PropertyName == nameof(PendingLaunchTask.LaunchCount)) UpdateLabel();
         }
 
         private void Refresh()
@@ -287,6 +427,23 @@ internal static class LoadoutColumn
         private void UpdateLabel()
         {
             string text = task?.FlightDeckTaskLabel ?? "";
+            var group = task == null ? [] : LaunchStaging.Group(task);
+            var leader = group.FirstOrDefault(t => t is LaunchTask or ReturnTask or RecoveryTask);
+            if (container != null) container.Visibility = leader != null && task != leader ? Visibility.Collapsed : Visibility.Visible;
+            if (leader != null && task == leader)
+            {
+                static string Activity(FlightDeckTask member) => member switch
+                {
+                    LaunchTask l when LaunchStaging.Held(l) => LaunchStaging.AtDestination(l) ? "In position" :
+                        LaunchStaging.OnLift(l) ? "On elevator" : "Staging",
+                    PendingLaunchTask p when LaunchStaging.Order(p) == DeckOrder.FlightDeck &&
+                        p._stateMachine.CurrentState is HandlePendingLaunchTask => "Waiting for deck space",
+                    _ => System.Text.RegularExpressions.Regex.Replace(member.FlightDeckTaskLabel ?? "", @"^\d+x\s+", "")
+                };
+                label.Text = string.Join("\n", group.GroupBy(Activity).Select(g =>
+                    $"{g.Sum(t => t is PendingLaunchTask p ? p.LaunchCount : 1)}x {g.Key}"));
+                return;
+            }
             count.Text = $"{row?.Count}x";
             string prefix = count.Text + " ";
             label.Text = size.Visibility == Visibility.Visible && !text.Contains('\n')
@@ -297,6 +454,7 @@ internal static class LoadoutColumn
     private class TimingCell
     {
         private readonly TextBlock summary = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock assigned = new() { Name = "DeckAssignedLoadout", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
         private readonly Grid details = CreateDetails();
         private readonly ExpandableDetails disclosure;
         private TaskLoadout? row;
@@ -311,13 +469,25 @@ internal static class LoadoutColumn
             });
             disclosure.Content.Margin = new Thickness(4, 3, 4, 2);
             disclosure.Toggle.Name = "DeckTimingDetails";
-            ComboBox picker = new() { Tag = PickerTag, DisplayMemberPath = "DisplayName",
+            ComboBox picker = new() { Tag = PickerTag, Name = "DeckLoadoutPicker", Background = FieldBrush, Foreground = NativeUi.TextBrush, DisplayMemberPath = "DisplayName",
                 Margin = new Thickness(4, 2, 4, 2), VerticalAlignment = VerticalAlignment.Center };
-            host.Child = new TimingLayout(picker, summary, disclosure.Content, disclosure.Toggle);
-            host.Loaded += (_, _) => Bind(Row(host));
-            host.DataContextChanged += (_, _) => { if (host.IsLoaded) Bind(Row(host)); };
+            Grid loadout = new();
+            loadout.Children.Add(picker);
+            loadout.Children.Add(assigned);
+            host.Child = new TimingLayout(loadout, summary, disclosure.Content, disclosure.Toggle);
+            void RefreshTask()
+            {
+                assigned.Text = host.DataContext is FlightDeckTask { Vehicle: { } unit } task
+                    && unit._obp._loadoutVariant is { Length: > 0 } name
+                    ? task.VehicleType?.Loadouts.FirstOrDefault(item => item.Name == name)?.DisplayName ?? name : "";
+                assigned.Visibility = assigned.Text.Length > 0 && host.DataContext is not PendingLaunchTask
+                    ? Visibility.Visible : Visibility.Collapsed;
+                Bind(Row(host));
+            }
+            host.Loaded += (_, _) => RefreshTask();
+            host.DataContextChanged += (_, _) => { if (host.IsLoaded) RefreshTask(); };
             host.Unloaded += (_, _) => Bind(null);
-            Bind(Row(host));
+            RefreshTask();
         }
 
         private void Bind(TaskLoadout? next)
@@ -353,12 +523,12 @@ internal static class LoadoutColumn
 
     private class TimingLayout : Panel
     {
-        private readonly ComboBox picker;
+        private readonly Grid picker;
         private readonly TextBlock summary;
         private readonly ScrollViewer details;
         private readonly ToggleButton toggle;
 
-        internal TimingLayout(ComboBox picker, TextBlock summary, ScrollViewer details, ToggleButton toggle)
+        internal TimingLayout(Grid picker, TextBlock summary, ScrollViewer details, ToggleButton toggle)
         {
             this.picker = picker;
             this.summary = summary;

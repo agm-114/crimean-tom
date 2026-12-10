@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace UNREP;
 
-[ACPlugin("crimean-tom.unrep", "UNREP", "0.1.3", after: new[] { Controls.Plugin.Id })]
-[ACDependency(Controls.Plugin.Id, "0.3.0", null)]
+[ACPlugin("crimean-tom.unrep", "UNREP", "0.2.20", after: new[] { Controls.Plugin.Id })]
+[ACDependency(Controls.Plugin.Id, "0.3.2", null)]
 public class Plugin : IAnchorChainMod
 {
     public void TriggerEntryPoint()
