@@ -70,5 +70,16 @@
     "license": "Public domain in the United States, U.S. Navy official photograph",
     "sha256": "B5A9241CC176F18CA1958F628B566C6E797AEFF43068ADF31A4ABBD021B67A9C",
     "crop": { "x": 128, "y": 178, "width": 1060, "height": 835 }
+  },
+  {
+    "id": "gunnery",
+    "title": "Gunnery",
+    "modDirectory": "src/Gunnery",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/0/02/OTO_Melara_guns_of_Bundesmarine_Type_148_Tiger_Class_-_P6154,_P6155,_P6156,_P6157.jpg",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:OTO_Melara_guns_of_Bundesmarine_Type_148_Tiger_Class_-_P6154,_P6155,_P6156,_P6157.jpg",
+    "author": "Hugh Llewelyn",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "sha256": "311E8884447BF02DADBA8F7D228EF732AEAA5BB51E3BF0487227A4C9DD103A1B"
   }
 ]

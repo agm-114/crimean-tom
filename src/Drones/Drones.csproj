@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\Drones</PluginDeployDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="_info.ini;thumbnail.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="AnchorChain" HintPath="$(AnchorChainDll)" Private="false" />
+  </ItemGroup>
+  <Target Name="DeployToSeaPower" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' and '$(DeployToGame)' == 'true'">
+    <Error Condition="!Exists('$(SeaPowerDir)\Sea Power.exe')" Text="Sea Power was not found. Set SeaPowerDir." />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\_info.ini;$(MSBuildProjectDirectory)\thumbnail.jpg" DestinationFolder="$(PluginDeployDirectory)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -11,9 +11,10 @@ Run in PowerShell 7 on Windows:
 ./scripts/create-mod-icons.ps1 -Mod unrep
 ./scripts/create-mod-icons.ps1 -Mod ooda
 ./scripts/create-mod-icons.ps1 -Mod observer
+./scripts/create-mod-icons.ps1 -Mod gunnery
 ```
 
-Default output is seven 1024 × 1024 JPEGs in `artifacts/mod-icons/`:
+Default output is eight 1024 × 1024 JPEGs in `artifacts/mod-icons/`:
 
 - `deck-tweaks.jpg`
 - `quickload.jpg`
@@ -22,6 +23,7 @@ Default output is seven 1024 × 1024 JPEGs in `artifacts/mod-icons/`:
 - `unrep.jpg`
 - `ooda.jpg`
 - `observer.jpg`
+- `gunnery.jpg`
 
 Each render is then copied to `thumbnail.jpg` in the mod folder named by
 `modDirectory` in the manifest, beside that mod's `_info.ini`. The mod builds
@@ -31,7 +33,7 @@ itself never reads the file; its mod manager lists a name and description only.
 
 Photos are downloaded once into `sources/` below the output directory and checked
 against the SHA-256 values in `mod-icons.sources.json` on every run. The manifest
-records the original file pages, credits and public-domain status. Review an
+records the original file pages, credits and licenses. Review an
 upstream change before replacing a hash.
 
 The script fits the photo above a charcoal title band with a red divider.
@@ -77,3 +79,8 @@ Building `external/sp-controls/src/Controls` stages the combined Workshop payloa
 `external/sp-controls/artifacts/workshop/ControlsAndSettings-previews`. The payload contains the Anchor
 Chain plugin and both public APIs in `Controls.dll`, its README, metadata,
 and `controls.jpg` as `thumbnail.jpg`. Build again after capturing screenshots.
+
+## Crimean Tom and TRAM photo sources
+
+- **Crimean Tom** uses the April 1, 1983 photograph of a Harpoon leaving a launcher on USS *Leahy* (CG-16). The Commons record identifies the DoD collection and lists the photographer as unknown. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:AGM-84_Harpoon_launched_from_USS_Leahy_(CG-16).jpg)
+- **TRAM** crops the underway crane photograph reproduced on the right of Figure 28, page 37, of the September 2019 Naval Postgraduate School report. That reproduction adds a red arrow. Navy Lookout carries the same frame without the annotation, including the crane operator, canister and wake. The original photographer and archive accession remain unidentified. [Naval Postgraduate School report](https://nps.edu/documents/113838019/115562451/SEP2019%2BWICW%2BFinal%2BReport.pdf/5baa3313-35e9-4751-8b1c-a830901ef87c#page=37) · [Unannotated photograph](https://www.navylookout.com/app/uploads/2024/10/VLS-Reload-at-Sea.jpg) · [Publication context](https://www.navylookout.com/us-navy-successfully-transfers-mk-41-missile-canister-at-sea/)
