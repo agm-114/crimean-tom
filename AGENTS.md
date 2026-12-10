@@ -31,6 +31,14 @@ change needs verification in the installed Sea Power application.
 
 Use `pnpm` instead of `npm` or `npx` if a JavaScript workspace is added later.
 
+## Binary assets
+
+Keep generated thumbnails, source photos, demo recordings, compiled DLLs and build
+archives out of Git. Store generated media in ignored paths. For Workshop art,
+commit the source URL, credit, license when known, SHA-256 and the restore or
+render command. Check the staged file list before committing. If a binary really
+must be versioned, agree on that exception with the user first.
+
 ## Mod updates
 
 - Bump the version of every mod changed by an update. Keep its project `Version`

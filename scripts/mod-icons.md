@@ -14,7 +14,9 @@ Run in PowerShell 7 on Windows:
 ./scripts/create-mod-icons.ps1 -Mod gunnery
 ```
 
-Default output is eight 1024 × 1024 JPEGs in `artifacts/mod-icons/`:
+The default run also restores byte-identical thumbnails for Crimean Tom, TRAM and Drones beside their mod metadata. Run `./scripts/create-mod-icons.ps1 -Mod drones` before a fresh Drones build. Use `-Mod crimean-tom` or `-Mod tram` before packaging those mods. The size option applies only to rendered icons.
+
+The rendered output is eight 1024 × 1024 JPEGs in `artifacts/mod-icons/`:
 
 - `deck-tweaks.jpg`
 - `quickload.jpg`

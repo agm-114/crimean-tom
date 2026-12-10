@@ -4,7 +4,7 @@ TRAM adds hypothetical ammunition transfers to **[CT] UNREP 0.2.15 or later**. E
 
 Bunker Hill’s original Mk 41 strikedown crane was trialled for underway rearming. It could handle Standard missiles and had a weight limit that excluded Tomahawk. Standard UNREP supplies the stock ship’s SM-2. TRAM adds the Tomahawk and expands resupply to other stock weapons, including Harpoon canisters. [Contemporary account of the Bunker Hill trial](https://www.usni.org/magazines/proceedings/1987/december/professional-notes)
 
-Copy the [mod folder](../../content/workshop/tram) into Sea Power’s Mods folder as `TRAM`. The pack contains INIs and a thumbnail. The twelve SM-2 rounds in standard UNREP and the additional 100 rounds per ammunition type in TRAM are scenario allowances.
+From a fresh checkout, run `./scripts/create-mod-icons.ps1 -Mod tram` to restore the Workshop thumbnail. Copy the [mod folder](../../content/workshop/tram) into Sea Power’s Mods folder as `TRAM`. The pack contains INIs and a thumbnail. The twelve SM-2 rounds in standard UNREP and the additional 100 rounds per ammunition type in TRAM are scenario allowances.
 
 ## 0.1.0 · December 5, 2026
 

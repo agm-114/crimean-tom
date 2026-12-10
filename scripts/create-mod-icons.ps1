@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'deck-tweaks', 'quickload', 'boat-ops', 'amphibs', 'unrep', 'ooda', 'observer', 'gunnery')][string]$Mod = 'all',
+    [ValidateSet('all', 'deck-tweaks', 'quickload', 'boat-ops', 'amphibs', 'unrep', 'ooda', 'observer', 'gunnery', 'crimean-tom', 'tram', 'drones')][string]$Mod = 'all',
     [ValidateRange(256, 2048)][int]$Size = 1024,
     [string]$OutputDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts/mod-icons')
 )
@@ -27,6 +27,13 @@ foreach ($asset in $assets | Where-Object { $Mod -eq 'all' -or $_.id -eq $Mod })
         }
     }
     if ((Get-FileHash -LiteralPath $source).Hash -ne $asset.sha256) { throw "Cached photo has an unexpected hash: $source" }
+
+    if ($asset.copyOriginal) {
+        $thumbnail = Join-Path (Split-Path $PSScriptRoot -Parent) "$($asset.modDirectory)/thumbnail.jpg"
+        Copy-Item -LiteralPath $source -Destination $thumbnail -Force
+        [PSCustomObject]@{ Mod = $asset.title; Thumbnail = $thumbnail; Bytes = (Get-Item -LiteralPath $thumbnail).Length }
+        continue
+    }
 
     $resources = [Collections.Generic.List[IDisposable]]::new()
     $temporary = Join-Path $OutputDirectory ($asset.id + '.tmp')
