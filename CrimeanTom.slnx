@@ -8,6 +8,7 @@
   <Project Path="src/UNREP/UNREP.csproj" />
   <Project Path="src/Observer/Observer.csproj" />
   <Project Path="src/Drones/Drones.csproj" />
+  <Project Path="src/Hotreload/Hotreload.csproj" />
   <Project Path="src/Gunnery/Gunnery.csproj" />
   <Project Path="src/OODA/OODA.csproj" />
   <Project Path="src/Amphibs/Amphibs.csproj" />
