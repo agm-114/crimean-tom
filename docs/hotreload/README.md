@@ -24,7 +24,7 @@ On Sea Power 0.9.3-261116 with Keel 0.9.0, two saves in the F-5E Ferry preview t
 
 Build with `dotnet build src/Hotreload/Hotreload.csproj -c Release -p:DeployToGame=false`. Close Sea Power before deploying a rebuilt DLL. The mod retains the original plugin ID and Workshop item ID. Enable one copy in Keel.
 
-The published thumbnail can be restored from the installed Workshop package. Its SHA-256 is `1EEAF078833966835E93B335E685CCF0889E0DA51267747EABC5917A7D338557`. The package credits a supplied photo without naming its photographer or license. From the repository root on the default Steam installation:
+The published thumbnail can be restored from the installed Workshop package. Its SHA-256 is `1EEAF078833966835E93B335E685CCF0889E0DA51267747EABC5917A7D338557`. The thumbnail crops the original photograph and adds a title. Photo by Bilovitskiy, 2022. Original JPEG SHA-256 `33FF684678F01BA8E5A7E6AAC9E552AF7FEDBA991D075FD10470067DF80777D1`. [Old TV3.jpg](https://commons.wikimedia.org/wiki/File:Old_TV3.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). From the repository root on the default Steam installation:
 
 ```powershell
 Copy-Item 'C:/Program Files (x86)/Steam/steamapps/workshop/content/1286220/3848094519/thumbnail.jpg' src/Hotreload/thumbnail.jpg

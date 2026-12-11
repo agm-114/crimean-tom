@@ -1,6 +1,6 @@
 # Hotreload changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0, December 11, 2026
 
 - Rebuild the selected unit in an opt-in preview scenario, including its active aircraft loadout. Mounted store positions appear in Player.log after a reload.
 - Refresh the spawn template, aircraft names and OBJ material dependencies when their source files change.
