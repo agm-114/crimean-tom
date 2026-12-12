@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Hotreload;
 
-[ACPlugin("crimean-tom.hotreload", "Hotreload", "0.2.0")]
+[ACPlugin("crimean-tom.hotreload", "Hotreload", "0.2.1")]
 public sealed class Plugin : IAnchorChainMod
 {
     public void TriggerEntryPoint()

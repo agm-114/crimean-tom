@@ -1,6 +1,6 @@
 # Hotreload
 
-Hotreload rebuilds the selected 3D unit when you save an asset in an enabled local Sea Power mod. Use the Encyclopedia for general model work or a disposable preview scenario for a specific aircraft and loadout. It requires Keel. [Workshop item](https://steamcommunity.com/sharedfiles/filedetails/?id=3848094519)
+Hotreload rebuilds the selected 3D unit when you save an asset in an enabled local Sea Power mod or edit an INI under `StreamingAssets/original`. Use the Encyclopedia for general model work or a disposable preview scenario for a specific aircraft and loadout. It requires Keel. [Workshop item](https://steamcommunity.com/sharedfiles/filedetails/?id=3848094519)
 
 ## Align aircraft stores
 
@@ -12,11 +12,13 @@ To preview another aircraft, set `Type`, `SquadronReference` and `LoadoutVariant
 
 ## What reloads
 
-Edits, additions, deletions and renames of INIs, OBJ models, MTL files and images trigger a refresh. The game resolves the asset through the enabled mod order. INI changes invalidate the game's INI and modifier caches. Model, material and texture changes invalidate file-backed visual resources, and the displayed unit's spawn template is dropped before rebuilding. The file watcher coalesces editor saves and waits briefly for locked files.
+Edits, additions, deletions and renames of INIs, OBJ models, MTL files and images trigger a refresh. Direct edits to vanilla INIs also trigger a refresh. Sea Power applies its usual mod order, so a higher-priority override can mask a vanilla edit. Local mod copies are preferable because game updates can replace stock files. INI changes invalidate the game's INI and modifier caches. Model, material and texture changes invalidate file-backed visual resources, and the displayed unit's spawn template is dropped before rebuilding. The file watcher coalesces editor saves and waits briefly for locked files.
 
 The Encyclopedia supports aircraft, helicopters, vessels, submarines and land units. Steam Workshop directories and executable code are outside the watcher. Asset format support comes from the game's loaders. Weapon prefab internals and catalog-wide changes such as a newly added aircraft class can still require reopening the scene or restarting Sea Power.
 
 ## Verification
+
+In 0.2.1, editing the stock F-5E INI directly moved its left Ferry tank to X = -0.1230. Restoring the original bytes triggered a second reload and returned the tank to -0.0340. The restored file matched its pre-test SHA-256.
 
 On Sea Power 0.9.3-261116 with Keel 0.9.0, two saves in the F-5E Ferry preview triggered two reloads. The first moved the left wing tank to aircraft-relative X = -0.1200. The second returned it to -0.0340 and replaced the center 370-gallon tank with a 150-gallon tank. The right tank stayed at +0.0340. The log reported the mounted objects' transforms, and seapower-cli confirmed the selected aircraft still used Ferry. This run exercised aircraft INIs in a preview scenario. The earlier Workshop release verified Encyclopedia INI, OBJ and PNG reloads on the Sampan.
 

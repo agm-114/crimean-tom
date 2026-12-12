@@ -14,10 +14,11 @@ internal sealed class LocalModWatcher : IDisposable
     internal static bool HasExtension(string path, string extension) =>
         string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase);
 
-    internal LocalModWatcher(IEnumerable<string> roots)
+    internal LocalModWatcher(IEnumerable<string> localModRoots, string originalRoot)
     {
-        foreach (var root in roots)
+        foreach (var root in localModRoots.Append(originalRoot).Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            bool iniOnly = string.Equals(root, originalRoot, StringComparison.OrdinalIgnoreCase);
             FileSystemWatcher? watcher = null;
             try
             {
@@ -43,7 +44,7 @@ internal sealed class LocalModWatcher : IDisposable
             void Changed(object sender, FileSystemEventArgs e) => Queue(e.FullPath);
             void Queue(string path)
             {
-                if (HasExtension(path, ".ini") || HasExtension(path, ".obj") || HasExtension(path, ".mtl") || IsImage(path))
+                if (HasExtension(path, ".ini") || (!iniOnly && (HasExtension(path, ".obj") || HasExtension(path, ".mtl") || IsImage(path))))
                     Changes.Enqueue((path, Path.GetRelativePath(root, path).Replace('\\', '/')));
             }
         }

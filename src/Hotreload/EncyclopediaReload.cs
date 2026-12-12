@@ -38,8 +38,8 @@ public sealed class EncyclopediaReload : MonoBehaviour
         {
             var roots = files.Directories.Where(dir => dir.IsSettingsMod && dir.IsChecked && !dir.IsSteam)
                 .Select(dir => dir.DirectoryInfo.FullName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            watcher = new LocalModWatcher(roots);
-            Debug.Log($"[Hotreload] Watching {roots.Length} local mod folders for {(Globals._inMuseum ? "Encyclopedia" : previewUnit)}.");
+            watcher = new LocalModWatcher(roots, Path.Combine(Application.streamingAssetsPath, "original"));
+            Debug.Log($"[Hotreload] Watching {roots.Length} local mod folders and original INIs for {(Globals._inMuseum ? "Encyclopedia" : previewUnit)}.");
         }
         while (watcher.Errors.TryDequeue(out var error)) Debug.LogWarning($"[Hotreload] Watcher: {error}");
         var now = Time.realtimeSinceStartup;

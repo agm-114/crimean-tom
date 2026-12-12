@@ -1,5 +1,9 @@
 # Hotreload changelog
 
+## 0.2.1, December 11, 2026
+
+- Direct saves, additions, deletions and renames of INIs under StreamingAssets/original now refresh the selected preview unit. Sea Power's normal mod priority still applies.
+
 ## 0.2.0, December 11, 2026
 
 - Rebuild the selected unit in an opt-in preview scenario, including its active aircraft loadout. Mounted store positions appear in Player.log after a reload.
