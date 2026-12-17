@@ -1,5 +1,12 @@
 # Amphibs change notes
 
+## 0.1.4 unreleased
+
+- Added opt-in water landing, go-around, heading changes, takeoff and abort
+  commands for fixed-wing aircraft with `[Amphibs] Seaplane=True`.
+- Existing units and dependencies are unchanged. The Release build and
+  offline flight-phase checks passed. Live testing is pending.
+
 ## 0.1.3 unreleased
 
 - Uses the Controls runtime and the Settings and UI namespaces.
