@@ -81,21 +81,10 @@ internal class AmphibiousWake : MonoBehaviour
 
     private void CreateSurface()
     {
-        surface = new GameObject("Water displacement").AddComponent<AddWaveOverlay>();
-        surface.transform.SetParent(water, false);
+        surface = CreateOverlay(water);
         surface.width = Utils.heightInMeterToUnity(profile.Length * 2.6f * profile.WakeScale);
         surface.height = Utils.heightInMeterToUnity(profile.Length * 3.9f * profile.WakeScale);
         surface.transform.localPosition = new Vector3(0, 0, -Utils.heightInMeterToUnity(profile.Length * 0.35f));
-        surface.heightTexture.tex = Texture("bowwave_hm");
-        surface.heightTexture.mask = surface.heightTexture.tex;
-        surface.heightTexture.maskMode = OVERLAY_MASK_MODE.WAVES;
-        surface.normalTexture.tex = Texture("bowwave_normal");
-        surface.normalTexture.mask = surface.normalTexture.tex;
-        surface.normalTexture.maskMode = OVERLAY_MASK_MODE.OVERLAY;
-        surface.foamTexture.tex = Texture("bowwave_tx2");
-        surface.foamTexture.mask = Texture("bowwave_mask");
-        surface.foamTexture.maskMode = OVERLAY_MASK_MODE.WAVES;
-        surface.heightTexture.alpha = surface.normalTexture.alpha = surface.foamTexture.alpha = 0;
 
         foam = new GameObject("Stern foam").AddComponent<AddFoamTrail>();
         foam.transform.SetParent(water, false);
@@ -119,7 +108,24 @@ internal class AmphibiousWake : MonoBehaviour
         hullFoam.jitter = 0.1f;
     }
 
-    private static Texture2D Texture(string name) =>
+    internal static AddWaveOverlay CreateOverlay(Transform parent)
+    {
+        var overlay = new GameObject("Water displacement").AddComponent<AddWaveOverlay>();
+        overlay.transform.SetParent(parent, false);
+        overlay.heightTexture.tex = Texture("bowwave_hm");
+        overlay.heightTexture.mask = overlay.heightTexture.tex;
+        overlay.heightTexture.maskMode = OVERLAY_MASK_MODE.WAVES;
+        overlay.normalTexture.tex = Texture("bowwave_normal");
+        overlay.normalTexture.mask = overlay.normalTexture.tex;
+        overlay.normalTexture.maskMode = OVERLAY_MASK_MODE.OVERLAY;
+        overlay.foamTexture.tex = Texture("bowwave_tx2");
+        overlay.foamTexture.mask = Texture("bowwave_mask");
+        overlay.foamTexture.maskMode = OVERLAY_MASK_MODE.WAVES;
+        overlay.heightTexture.alpha = overlay.normalTexture.alpha = overlay.foamTexture.alpha = 0;
+        return overlay;
+    }
+
+    internal static Texture2D Texture(string name) =>
         Singleton<ResourceLoader>.Instance.getTexture2dResource("ships/particles/wake/" + name);
 
     private void LateUpdate()

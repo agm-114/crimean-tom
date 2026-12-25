@@ -1,5 +1,23 @@
 # Amphibs
 
+## 0.1.9 — 2026-12-25
+
+- Fixed-wing aircraft can opt into water landings, go-arounds, turning
+  afloat, takeoffs and aborts. Stock aircraft and dependencies are unchanged.
+- Configure flight under `[Amphibs]`. One numbered float section can define
+  a pair with `MirrorAxis=X` and `LengthMeters`. Each side has independent
+  water contact, buoyancy, spray and foam. See the [settings reference](seaplanes.md)
+  and [A-40 example](wp_a40_water.ini).
+- Release and offline flight and settings checks passed. Sea Power read
+  both mirrored A-40 floats at 5.3 m each and created one foam trail per
+  float plus the stern wake. The aircraft landed in sea state 2, stopped
+  afloat, took off and resumed normal flight.
+  A C-130 test also covered go-around, turning and abort.
+
+## 0.1.4
+
+- Targets Sea Power `0.9.3-261116`.
+
 ## 0.1.3 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.
@@ -14,8 +32,8 @@
 - Verification passed for the migrated Release solution build.
 - Requires Controls & Settings 0.2.2 or newer at runtime.
 
-Independent AnchorChain mod for Sea Power `0.9.1-261112`.
-Version 0.1.3 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
+Independent AnchorChain mod for Sea Power `0.9.3-261116`.
+Version 0.1.9 requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
 for its native controls and scripted settings page; existing settings files remain valid.
 The files in `src/Amphibs/unit_extensions/` use Sea Power's `#!extend` directive
 to define swimming behavior for seven stock ground units. In Gameplay → Amphibs,
@@ -36,6 +54,80 @@ The [playground](scenarios/amphibs-playground.ini) starts two Tarawas near the
 beach and all seven vehicles on parallel routes ashore in sea state 3. Load it
 with `seapower-cli load-scenario` to inspect swimming speeds, flotation and wakes,
 launch AAV7s through Boat Ops or issue your own orders.
+
+## Seaplanes
+
+Add this section to a fixed-wing aircraft INI or to a separate mod's
+`#!extend aircraft/<unit>.ini` file. Only `Seaplane=True` is required.
+
+```ini
+[Amphibs]
+Seaplane=True
+```
+
+The [settings reference](seaplanes.md) lists all optional overrides. Tune
+`WaterlineOffsetMeters` so the hull or floats sit at the waterline.
+Optional `TouchdownSpeedKnots`
+and `LiftoffSpeedKnots` default to 1.15 and 1.25 times the aircraft's stall
+speed. Speeds below stall or above 350 knots fall back to those defaults.
+The minimum reference stall speed is 10 knots.
+
+`WaterHullLengthMeters` sets the water-contact length for the wake and wave
+sampling. It defaults to 55% of the aircraft length. `WaterWakeScale` defaults
+to 1. Set it to 0 to disable the spray, foam and displacement effects.
+At rest, the hull disturbs the surface without producing a trailing wake.
+
+`WaterBowMeters` measures the forward water contact from the aircraft origin
+at rest. It defaults to half the water hull length. Set it to zero to disable
+the bow wave. The spray moves aft as the nose rises.
+
+### Floats
+
+Use one numbered section per float or mirrored pair. Each position marks the bottom
+contact point in metres from the aircraft origin, ordered right, up, forward.
+Numbers can have gaps. No count is needed. For example, the A-40 v1.7 uses
+
+```ini
+[AmphibsFloat1]
+PositionMeters=-20.62,-0.75,-4.4
+MirrorAxis=X
+LengthMeters=5.3
+```
+
+This defines two 5.3 m floats at X = ±20.62 m. Use separate sections for
+asymmetric floats. The model supplies the meshes. See the
+[axis options](seaplanes.md#floats).
+
+Each float samples the waves separately during water operations. Immersion
+supports the hull, corrects pitch and roll, and produces spray
+and a short foam trail at speed. A float clear of the waves stays dry.
+Setting `WaterWakeScale=0` keeps the roll correction active.
+
+For the [Beriev A-40 Albatros](https://steamcommunity.com/sharedfiles/filedetails/?id=3862974142),
+copy [wp_a40_water.ini](wp_a40_water.ini) into a local mod's `unit_extensions`
+folder and enable that mod alongside the aircraft and Amphibs. Leave the
+Workshop aircraft files intact. The example targets the version 1.7 model
+with its origin 2.9 m above the keel.
+
+### Flying the aircraft
+
+1. Select a player-controlled aircraft flying independently. Line up over
+   open water and descend below the configured approach height.
+2. Open **Unit Status → Seaplane → Land on Water**. The aircraft holds its
+   heading, descends, then slows to a stop. **Go Around** cancels the descent.
+3. While afloat, turn to choose a departure heading (15° steps by default). Select
+   **Take Off** to accelerate or **Abort Takeoff** to stop before liftoff.
+   Normal flight resumes at the handoff height (30 m by default).
+
+Amphibs checks terrain along the current heading every 50 m and rejects
+runs over 30 km. Check for vessels and other obstacles yourself. Turns pivot
+in place. The aircraft follows wave height while stopped. Taxi routes,
+automatic AI water operations and float or landing gear animations are outside
+this first version. The simulation still treats the unit as an aircraft.
+
+Tactical saves made during the water run or while afloat request a stationary
+restart on the water. Approach and climb revert to normal flight on reload.
+Save and reload during water operations have not been verified in game.
 
 ## Water movement
 
