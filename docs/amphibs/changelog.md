@@ -1,6 +1,6 @@
 # Amphibs change notes
 
-## 0.1.9 unreleased
+## 0.1.9 — 2026-12-25
 
 - Add `Seaplane=True` under `[Amphibs]` to enable water landings, go-arounds,
   turns afloat, takeoffs and aborts on a fixed-wing aircraft. Stock aircraft
@@ -9,10 +9,14 @@
   Tune flotation, bow spray and stern wake independently. Numbered floats
   support individual lengths and optional mirroring along X, Y or Z.
 - Release build and offline flight and settings checks passed, including
-  all three mirror axes and the A-40 example. Earlier builds flew the
-  Workshop A-40 v1.7 in sea state 2 on Sea Power 0.9.3-261116. Verified
-  touchdown, independent wingtip contact, stopping, takeoff and return to
-  the waypoint. A C-130 test covered go-around, turning and abort.
+  all three mirror axes. Verified the A-40 v1.7 example in sea state 2
+  on Sea Power 0.9.3-261116. Both wingtip floats and the stern produced
+  wakes on landing. The A-40 stopped, took off and resumed normal flight.
+  A C-130 test covered go-around, turning and abort.
+
+## 0.1.4
+
+- Targets Sea Power `0.9.3-261116`.
 
 ## 0.1.3 unreleased
 

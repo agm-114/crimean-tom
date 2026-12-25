@@ -1,6 +1,6 @@
 # Amphibs
 
-## 0.1.9 unreleased
+## 0.1.9 — 2026-12-25
 
 - Fixed-wing aircraft can opt into water landings, go-arounds, turning
   afloat, takeoffs and aborts. Stock aircraft and dependencies are unchanged.
@@ -8,9 +8,15 @@
   a pair with `MirrorAxis=X` and `LengthMeters`. Each side has independent
   water contact, buoyancy, spray and foam. See the [settings reference](seaplanes.md)
   and [A-40 example](wp_a40_water.ini).
-- Release and offline flight and settings checks passed. Earlier in-game
-  tests covered the A-40 landing and takeoff in sea state 2 and a C-130
-  go-around, turn and abort. The final INI format was checked offline.
+- Release and offline flight and settings checks passed. Sea Power read
+  both mirrored A-40 floats at 5.3 m each and created one foam trail per
+  float plus the stern wake. The aircraft landed in sea state 2, stopped
+  afloat, took off and resumed normal flight.
+  A C-130 test also covered go-around, turning and abort.
+
+## 0.1.4
+
+- Targets Sea Power `0.9.3-261116`.
 
 ## 0.1.3 unreleased
 
@@ -27,7 +33,7 @@
 - Requires Controls & Settings 0.2.2 or newer at runtime.
 
 Independent AnchorChain mod for Sea Power `0.9.3-261116`.
-Version 0.1.9 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
+Version 0.1.9 requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
 for its native controls and scripted settings page; existing settings files remain valid.
 The files in `src/Amphibs/unit_extensions/` use Sea Power's `#!extend` directive
 to define swimming behavior for seven stock ground units. In Gameplay → Amphibs,
@@ -113,7 +119,7 @@ with its origin 2.9 m above the keel.
    **Take Off** to accelerate or **Abort Takeoff** to stop before liftoff.
    Normal flight resumes at the handoff height (30 m by default).
 
-The draft checks terrain along the current heading every 50 m and rejects
+Amphibs checks terrain along the current heading every 50 m and rejects
 runs over 30 km. Check for vessels and other obstacles yourself. Turns pivot
 in place. The aircraft follows wave height while stopped. Taxi routes,
 automatic AI water operations and float or landing gear animations are outside
@@ -121,7 +127,7 @@ this first version. The simulation still treats the unit as an aircraft.
 
 Tactical saves made during the water run or while afloat request a stationary
 restart on the water. Approach and climb revert to normal flight on reload.
-Verify these transitions in game before using the draft in a campaign.
+Save and reload during water operations have not been verified in game.
 
 ## Water movement
 
