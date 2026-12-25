@@ -10,18 +10,19 @@ internal sealed class Seaplane
 {
     private const string Section = "Amphibs";
     private const string SavedAfloat = "AmphibsAfloat";
-    private const float Knots = 0.514444f;
     private static readonly ConditionalWeakTable<Aircraft, Seaplane> Planes = new();
     private readonly Aircraft unit;
-    private readonly float offset;
-    private readonly float maxHeight;
-    private readonly WaterFlight flight;
+    private readonly SeaplaneSettings settings;
+    private WaterFlight Flight => settings.Flight;
+    internal float TurnStep => settings.TurnStep;
+    private SeaplaneWake? wake;
+    private float roll;
     private float yaw;
     private float wave;
     private float pitch;
     private float bank;
 
-    internal WaterPhase Phase => flight.Phase;
+    internal WaterPhase Phase => Flight.Phase;
     internal string Message { get; private set; } = "";
 
     internal static Seaplane? For(Aircraft unit)
@@ -35,21 +36,7 @@ internal sealed class Seaplane
     private Seaplane(Aircraft aircraft, IniHandler ini)
     {
         unit = aircraft;
-        float Read(string key, float fallback, float min, float max)
-        {
-            float value = ini.readValue(Section, key, fallback);
-            return float.IsFinite(value) && value >= min && value <= max ? value : fallback;
-        }
-        float stall = Mathf.Max(10, unit.Ap._stallSpeed);
-        offset = Read("WaterlineOffsetMeters", 1, -5, 15);
-        maxHeight = Read("MaxApproachHeightMeters", 300, 10, 1000);
-        flight = new WaterFlight(
-            Read("TouchdownSpeedKnots", stall * 1.15f, stall, 350) * Knots,
-            Read("LiftoffSpeedKnots", stall * 1.25f, stall, 350) * Knots,
-            Read("WaterAccelerationMps2", 2, 0.25f, 10),
-            Read("WaterDecelerationMps2", 2, 0.25f, 10),
-            Read("DescentRateMps", 3, 0.5f, 10),
-            Read("ClimbRateMps", 5, 1, 20));
+        settings = new SeaplaneSettings(ini, unit.Ap._stallSpeed);
     }
 
     private static bool Water(GeoPosition point) => TerrainUtils.GetHeightAt(point) < 0;
@@ -67,40 +54,52 @@ internal sealed class Seaplane
         unit.AcceptsOrdersFromPlayer && unit._isInFlight && unit.HasControl && !unit.IsLanding &&
         unit.Motioncontroller is FixedWingFlightPhysics && unit.transform.parent == null;
 
+    internal string SeaStateWarning
+    {
+        get
+        {
+            if (Phase is not (WaterPhase.Flight or WaterPhase.Afloat) ||
+                !Singleton<SeaPower.Environment>.InstanceExists()) return "";
+            int limit = Phase == WaterPhase.Flight ? settings.LandingSeaState : settings.TakeoffSeaState;
+            int sea = Singleton<SeaPower.Environment>.Instance.SeaState;
+            return sea > limit ? $"Sea state {sea} exceeds the {(Phase == WaterPhase.Flight ? "landing" : "takeoff")} limit of {limit}." : "";
+        }
+    }
+
     internal void Command()
     {
-        if (!Available) return;
+        if (!Available || SeaStateWarning.Length != 0) return;
         Message = "";
         switch (Phase)
         {
             case WaterPhase.Flight:
-                float altitude = Utils.unityHeightToMeter(unit.transform.position.y) - offset;
+                float altitude = Utils.unityHeightToMeter(unit.transform.position.y) - settings.Offset;
                 float speed = unit.Motioncontroller.Velocity;
-                if (!(altitude > 0 && altitude <= maxHeight) || !(speed > 0))
+                if (!(altitude > 0 && altitude <= settings.MaxHeight) || !(speed > 0))
                 {
-                    Message = $"Approach between the waterline and {maxHeight:0} m above it.";
+                    Message = $"Approach between the waterline and {settings.MaxHeight:0} m above it.";
                     return;
                 }
                 yaw = unit.transform.eulerAngles.y;
-                if (!ClearRun(flight.LandingDistance(speed, altitude)))
+                if (!ClearRun(Flight.LandingDistance(speed, altitude)))
                 {
                     Message = "Line up over open water or approach lower and slower.";
                     return;
                 }
                 pitch = unit.transform.eulerAngles.x;
                 bank = unit.transform.eulerAngles.z;
-                flight.Land(speed, altitude);
+                Flight.Land(speed, altitude);
                 break;
             case WaterPhase.Afloat:
-                if (!ClearRun(flight.TakeoffDistance))
+                if (!ClearRun(Flight.TakeoffDistance))
                 {
                     Message = "Insufficient open water. Change the takeoff heading.";
                     return;
                 }
-                flight.TakeOff();
+                Flight.TakeOff();
                 break;
             default:
-                flight.Abort();
+                Flight.Abort();
                 break;
         }
     }
@@ -120,22 +119,62 @@ internal sealed class Seaplane
         var position = transform.position;
         var heading = Quaternion.Euler(0, yaw, 0);
         float distance = 0;
-        while (dt > 0 && Phase is not (WaterPhase.Flight or WaterPhase.Afloat))
+        while (dt > 0 && Phase != WaterPhase.Flight)
         {
             float step = Math.Min(dt, 0.25f);
             dt -= step;
-            float travel = flight.Step(step);
+            float travel = Flight.Step(step);
             distance += travel;
             position += heading * Vector3.forward * Utils.heightInMeterToUnity(travel);
-            float targetPitch = Phase == WaterPhase.Climb ? -6 : 0;
-            pitch = Mathf.MoveTowardsAngle(pitch, targetPitch, 10 * step);
-            bank = Mathf.MoveTowardsAngle(bank, 0, 20 * step);
+            float targetPitch = Phase switch
+            {
+                WaterPhase.Approach => -Mathf.SmoothStep(settings.TouchdownPitch, settings.ApproachPitch,
+                    Flight.Height / settings.FlareHeight),
+                WaterPhase.Takeoff => -Mathf.SmoothStep(settings.PlaningPitch * Flight.Planing, settings.LiftoffPitch,
+                    Mathf.InverseLerp(settings.RotationStart, 1, Flight.Planing)),
+                WaterPhase.Climb or WaterPhase.Flight => -settings.ClimbPitch,
+                _ => -settings.TouchdownPitch * Flight.Planing
+            };
+            pitch = Mathf.MoveTowardsAngle(pitch, targetPitch, settings.PitchRate * step);
+            bank = Mathf.MoveTowardsAngle(bank, 0, settings.BankRate * step);
         }
-        float blend = 1 - Mathf.Clamp01(flight.Height / 8);
-        wave = Mathf.Lerp(wave, AmphibiousFlotation.WaterHeight(position), 1 - Mathf.Exp(-3 * GameTime.fixedDeltaTime));
-        position.y = Utils.heightInMeterToUnity(offset + flight.Height) + wave * blend;
-        transform.SetPositionAndRotation(position, heading * Quaternion.Euler(pitch, 0, bank));
-        motion.SetVelocity(flight.Speed);
+        float blend = 1 - Mathf.Clamp01(Flight.Height / settings.BlendHeight);
+        if (blend > 0)
+        {
+            float span = Utils.heightInMeterToUnity(settings.WaveSpan * 0.5f);
+            var beam = heading * Vector3.right * span;
+            float port = AmphibiousFlotation.WaterHeight(position - beam);
+            float starboard = AmphibiousFlotation.WaterHeight(position + beam);
+            float response = 1 - Mathf.Exp(-settings.WaveResponse * GameTime.fixedDeltaTime);
+            wave = Mathf.Lerp(wave, (port + starboard + 2 * AmphibiousFlotation.WaterHeight(position)) / 4, response);
+            roll = Mathf.Lerp(roll, Mathf.Clamp(Mathf.Atan2(starboard - port, 2 * span) * Mathf.Rad2Deg, -settings.MaxRoll, settings.MaxRoll), response);
+        }
+        float rise = settings.PlaningLift * Flight.Planing * Flight.Planing;
+        position.y = Utils.heightInMeterToUnity(settings.Offset + Flight.Height + rise * blend) + wave * settings.WaveScale * blend;
+        float heel = bank + roll * blend * (1 - Flight.Planing);
+        var rotation = heading * Quaternion.Euler(pitch, 0, heel);
+        if (settings.Floats.Length > 0 && Flight.OnWater)
+        {
+            float lift = 0, trim = 0, correction = 0;
+            foreach (var tip in settings.Floats)
+                tip.Support(position, rotation, ref lift, ref trim, ref correction);
+            position.y += Mathf.Min(lift, Utils.heightInMeterToUnity(settings.MaxFloatLift));
+            heel += Mathf.Clamp(correction, -settings.MaxFloatRoll, settings.MaxFloatRoll);
+            rotation = heading * Quaternion.Euler(pitch + Mathf.Clamp(trim, -settings.MaxFloatPitch, settings.MaxFloatPitch), 0, heel);
+        }
+        if (!Flight.OnWater && wake != null)
+        {
+            wake.Release();
+            wake = null;
+        }
+        transform.SetPositionAndRotation(position, rotation);
+        if (Flight.OnWater && !wake && settings.WakeScale > 0)
+        {
+            wake = new GameObject("Seaplane wake").AddComponent<SeaplaneWake>();
+            wake.transform.SetParent(transform, false);
+            wake.Initialize(unit, settings);
+        }
+        motion.SetVelocity(Flight.Speed);
         if (distance > 0) unit.UpdateFuelConsumption(distance);
         if (Phase == WaterPhase.Flight)
         {
@@ -170,7 +209,7 @@ internal sealed class Seaplane
     private static void Save(Aircraft __instance, IniHandler ini, string sectionName, bool isCampaignStateSave)
     {
         if (!isCampaignStateSave && !__instance.IsDestroyed && Planes.TryGetValue(__instance, out var plane) &&
-            plane.flight.OnWater) ini.writeValue(sectionName, SavedAfloat, "True");
+            plane.Flight.OnWater) ini.writeValue(sectionName, SavedAfloat, "True");
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Aircraft), nameof(Aircraft.LoadStateFromFile))]
@@ -179,6 +218,6 @@ internal sealed class Seaplane
         if (isCampaignStateSave || !ini.readValue(sectionName, SavedAfloat, false) ||
             For(__instance) is not { } plane || !Water(__instance._geoPosition)) return;
         plane.yaw = __instance.transform.eulerAngles.y;
-        plane.flight.Stop();
+        plane.Flight.Stop();
     }
 }

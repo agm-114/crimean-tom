@@ -1,10 +1,45 @@
 # Amphibs
 
+## 0.1.8 unreleased
+
+- Aircraft can override the landing, takeoff, flotation and wake settings
+  independently. Each float can have its own position, buoyancy and effects.
+  Existing flat INIs and mirrored tip floats still work. No new dependencies.
+- See the [seaplane settings reference](seaplanes.md) and
+  [A-40 example](wp_a40_water.ini).
+- Checked the minimal and legacy INIs, four numbered floats and sea-state
+  limits with the game reader. The Workshop A-40 v1.7 landed, stopped and
+  returned to its waypoint after takeoff in sea state 2.
+
+## 0.1.7 unreleased
+
+- Removed the duplicate hull bow spray. The bow and stern spray taper as
+  the aircraft rotates. Foam already on the water dissipates after liftoff.
+- Water takeoffs build up to the configured climb rate over 1.5 seconds.
+  No new dependencies or INI changes are required.
+
+## 0.1.6 unreleased
+
+- Fixed an oversized foam patch on the first frame of touchdown. Added a
+  forward bow wave and optional paired tip floats. No new dependencies.
+- Verified the touchdown frames on the A-40 v1.7 in Sea Power 0.9.3-261116.
+  In a controlled bank test, only the immersed float generated a trail.
+  Both floats cleared the surface when the aircraft levelled.
+
+## 0.1.5 unreleased
+
+- Seaplanes flare before touchdown, rise as they accelerate on the water
+  and roll with the waves while afloat. Spray and foam fade as speed falls.
+- Added an optional [Beriev A-40 example](wp_a40_water.ini). No new dependencies.
+- Verified a landing, full stop and takeoff in sea state 2 with the Workshop
+  A-40 v1.7, Controls 0.4.0 and Sea Power 0.9.3-261116. Rough seas and
+  restoring a save on the water still need testing.
+
 ## 0.1.4 unreleased
 
 - Flying boats and floatplanes can opt into water landings and takeoffs.
   No stock aircraft change by default. See [Seaplanes](#seaplanes).
-- Release build and offline movement checks passed. In-game verification is pending.
+- Verified landing, go-around, turns, abort and takeoff with a temporary C-130 override.
 
 ## 0.1.3 unreleased
 
@@ -20,8 +55,8 @@
 - Verification passed for the migrated Release solution build.
 - Requires Controls & Settings 0.2.2 or newer at runtime.
 
-Independent AnchorChain mod for Sea Power `0.9.1-261112`.
-Version 0.1.4 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
+Independent AnchorChain mod for Sea Power `0.9.3-261116`.
+Version 0.1.8 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
 for its native controls and scripted settings page; existing settings files remain valid.
 The files in `src/Amphibs/unit_extensions/` use Sea Power's `#!extend` directive
 to define swimming behavior for seven stock ground units. In Gameplay → Amphibs,
@@ -51,27 +86,65 @@ Add this section to a fixed-wing aircraft INI or to a separate mod's
 ```ini
 [Amphibs]
 Seaplane=True
-WaterlineOffsetMeters=1
-MaxApproachHeightMeters=300
-WaterAccelerationMps2=2
-WaterDecelerationMps2=2
-DescentRateMps=3
-ClimbRateMps=5
 ```
 
-The offset places the model origin above the sampled water surface. Tune it
-so the hull or floats sit at the waterline. Optional `TouchdownSpeedKnots`
+The [settings reference](seaplanes.md) lists all optional overrides. Tune
+`WaterlineOffsetMeters` so the hull or floats sit at the waterline.
+Optional `TouchdownSpeedKnots`
 and `LiftoffSpeedKnots` default to 1.15 and 1.25 times the aircraft's stall
 speed. Speeds below stall or above 350 knots fall back to those defaults.
 The minimum reference stall speed is 10 knots.
+
+`WaterHullLengthMeters` sets the water-contact length for the wake and wave
+sampling. It defaults to 55% of the aircraft length. `WaterWakeScale` defaults
+to 1. Set it to 0 to disable the spray, foam and displacement effects.
+At rest, the hull disturbs the surface without producing a trailing wake.
+
+`WaterBowMeters` measures the forward water contact from the aircraft origin
+at rest. It defaults to half the water hull length. Set it to zero to disable
+the bow wave. The spray moves aft as the nose rises.
+
+### Floats
+
+Use one numbered section per modelled float. Each position marks the bottom
+contact point in metres from the aircraft origin, ordered right, up, forward.
+Numbers can have gaps. No count is needed. For example, the A-40 v1.7 uses
+
+```ini
+[AmphibsFloatDefaults]
+LengthMeters=5.3
+
+[AmphibsFloat1]
+PositionMeters=-20.62,-0.75,-4.4
+
+[AmphibsFloat2]
+PositionMeters=20.62,-0.75,-4.4
+```
+
+The older `TipFloatMeters` and `TipFloatLengthMeters` pair under `[Amphibs]`
+still mirrors a single starboard point when there are no numbered sections.
+Neither form creates meshes.
+
+Each float samples the waves separately during water operations. Immersion
+supports the hull, corrects pitch and roll, and produces spray
+and a short foam trail at speed. A float clear of the waves stays dry.
+Setting `WaterWakeScale=0` keeps the roll correction active.
+
+For the [Beriev A-40 Albatros](https://steamcommunity.com/sharedfiles/filedetails/?id=3862974142),
+copy [wp_a40_water.ini](wp_a40_water.ini) into a local mod's `unit_extensions`
+folder and enable that mod alongside the aircraft and Amphibs. Leave the
+Workshop aircraft files intact. The example targets the version 1.7 model
+with its origin 2.9 m above the keel.
+
+### Flying the aircraft
 
 1. Select a player-controlled aircraft flying independently. Line up over
    open water and descend below the configured approach height.
 2. Open **Unit Status → Seaplane → Land on Water**. The aircraft holds its
    heading, descends, then slows to a stop. **Go Around** cancels the descent.
-3. While afloat, turn in 15° steps to choose a departure heading. Select
+3. While afloat, turn to choose a departure heading (15° steps by default). Select
    **Take Off** to accelerate or **Abort Takeoff** to stop before liftoff.
-   Normal flight resumes after climbing at least 30 m above the waterline.
+   Normal flight resumes at the handoff height (30 m by default).
 
 The draft checks terrain along the current heading every 50 m and rejects
 runs over 30 km. Check for vessels and other obstacles yourself. Turns pivot
