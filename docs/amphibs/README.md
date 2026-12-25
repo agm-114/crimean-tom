@@ -1,45 +1,16 @@
 # Amphibs
 
-## 0.1.8 unreleased
+## 0.1.9 unreleased
 
-- Aircraft can override the landing, takeoff, flotation and wake settings
-  independently. Each float can have its own position, buoyancy and effects.
-  Existing flat INIs and mirrored tip floats still work. No new dependencies.
-- See the [seaplane settings reference](seaplanes.md) and
-  [A-40 example](wp_a40_water.ini).
-- Checked the minimal and legacy INIs, four numbered floats and sea-state
-  limits with the game reader. The Workshop A-40 v1.7 landed, stopped and
-  returned to its waypoint after takeoff in sea state 2.
-
-## 0.1.7 unreleased
-
-- Removed the duplicate hull bow spray. The bow and stern spray taper as
-  the aircraft rotates. Foam already on the water dissipates after liftoff.
-- Water takeoffs build up to the configured climb rate over 1.5 seconds.
-  No new dependencies or INI changes are required.
-
-## 0.1.6 unreleased
-
-- Fixed an oversized foam patch on the first frame of touchdown. Added a
-  forward bow wave and optional paired tip floats. No new dependencies.
-- Verified the touchdown frames on the A-40 v1.7 in Sea Power 0.9.3-261116.
-  In a controlled bank test, only the immersed float generated a trail.
-  Both floats cleared the surface when the aircraft levelled.
-
-## 0.1.5 unreleased
-
-- Seaplanes flare before touchdown, rise as they accelerate on the water
-  and roll with the waves while afloat. Spray and foam fade as speed falls.
-- Added an optional [Beriev A-40 example](wp_a40_water.ini). No new dependencies.
-- Verified a landing, full stop and takeoff in sea state 2 with the Workshop
-  A-40 v1.7, Controls 0.4.0 and Sea Power 0.9.3-261116. Rough seas and
-  restoring a save on the water still need testing.
-
-## 0.1.4 unreleased
-
-- Flying boats and floatplanes can opt into water landings and takeoffs.
-  No stock aircraft change by default. See [Seaplanes](#seaplanes).
-- Verified landing, go-around, turns, abort and takeoff with a temporary C-130 override.
+- Fixed-wing aircraft can opt into water landings, go-arounds, turning
+  afloat, takeoffs and aborts. Stock aircraft and dependencies are unchanged.
+- Configure flight under `[Amphibs]`. One numbered float section can define
+  a pair with `MirrorAxis=X` and `LengthMeters`. Each side has independent
+  water contact, buoyancy, spray and foam. See the [settings reference](seaplanes.md)
+  and [A-40 example](wp_a40_water.ini).
+- Release and offline flight and settings checks passed. Earlier in-game
+  tests covered the A-40 landing and takeoff in sea state 2 and a C-130
+  go-around, turn and abort. The final INI format was checked offline.
 
 ## 0.1.3 unreleased
 
@@ -56,7 +27,7 @@
 - Requires Controls & Settings 0.2.2 or newer at runtime.
 
 Independent AnchorChain mod for Sea Power `0.9.3-261116`.
-Version 0.1.8 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
+Version 0.1.9 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
 for its native controls and scripted settings page; existing settings files remain valid.
 The files in `src/Amphibs/unit_extensions/` use Sea Power's `#!extend` directive
 to define swimming behavior for seven stock ground units. In Gameplay → Amphibs,
@@ -106,24 +77,20 @@ the bow wave. The spray moves aft as the nose rises.
 
 ### Floats
 
-Use one numbered section per modelled float. Each position marks the bottom
+Use one numbered section per float or mirrored pair. Each position marks the bottom
 contact point in metres from the aircraft origin, ordered right, up, forward.
 Numbers can have gaps. No count is needed. For example, the A-40 v1.7 uses
 
 ```ini
-[AmphibsFloatDefaults]
-LengthMeters=5.3
-
 [AmphibsFloat1]
 PositionMeters=-20.62,-0.75,-4.4
-
-[AmphibsFloat2]
-PositionMeters=20.62,-0.75,-4.4
+MirrorAxis=X
+LengthMeters=5.3
 ```
 
-The older `TipFloatMeters` and `TipFloatLengthMeters` pair under `[Amphibs]`
-still mirrors a single starboard point when there are no numbered sections.
-Neither form creates meshes.
+This defines two 5.3 m floats at X = ±20.62 m. Use separate sections for
+asymmetric floats. The model supplies the meshes. See the
+[axis options](seaplanes.md#floats).
 
 Each float samples the waves separately during water operations. Immersion
 supports the hull, corrects pitch and roll, and produces spray

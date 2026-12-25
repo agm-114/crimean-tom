@@ -22,12 +22,10 @@ requires sea state 2 or lower to land.
 [Amphibs]
 Seaplane=True
 MaxSeaState=4
-
-[AmphibsWaterLanding]
-MaxSeaState=2
+MaxLandingSeaState=2
 ```
 
-- Put a shared value in `[Amphibs]`. The flight, flotation, bow and stern
+- Put a shared value in `[Amphibs]`. The flotation, bow and stern
   sections can each override that value by using the same key.
 - A numbered float inherits from `[AmphibsFloatDefaults]`, then `[Amphibs]`.
   Specify its own `PositionMeters` in the numbered section.
@@ -38,33 +36,38 @@ MaxSeaState=2
   tab explains why the command is unavailable. Go-around, turning and abort
   remain available in their normal phases.
 
-## Flight
+## Flight settings in `[Amphibs]`
+
+Put landing and takeoff settings together in the main section. For example,
+the A-40 uses the same magnitude for acceleration and braking.
+
+```ini
+[Amphibs]
+Seaplane=True
+MaxSeaState=4
+WaterAccelerationMps2=3.5
+WaterDecelerationMps2=3.5
+```
 
 The speed defaults use the aircraft's configured stall speed, with a 10-knot
 minimum. Explicit speeds must be between that reference and 350 knots.
 Amphibs includes flare and rotation time in its open-water distance check.
 
-### [AmphibsWaterLanding]
-
 | Key | Default | Meaning |
 |---|---|---|
-| MaxSeaState | inherited | Maximum sea state for starting an approach |
+| MaxSeaState | 12 | Maximum sea state for starting either an approach or a takeoff |
+| MaxLandingSeaState | MaxSeaState | Override for starting a landing, 0–12 |
+| MaxTakeoffSeaState | MaxSeaState | Override for starting a takeoff, 0–12 |
+| WaterAccelerationMps2 | 2 | Acceleration on the water or when below approach speed, 0.25–10 |
+| WaterDecelerationMps2 | 2 | Braking during approach, runout and aborted takeoff, 0.25–10 |
 | MaxApproachHeightMeters | 300 | Maximum height above the floating pose, 10–1000 |
 | TouchdownSpeedKnots | 1.15 × stall | Target speed at water contact |
 | DescentRateMps | 3 | Maximum sink rate, 0.5–10 |
-| WaterDecelerationMps2 | 2 | Braking during approach, runout and aborted takeoff, 0.25–10 |
 | ApproachPitchDegrees | 0 | Pitch before the flare, −20 to 20 |
 | TouchdownPitchDegrees | 4 | Pitch at contact, −10 to 25. Decreases as the aircraft stops |
 | FlareHeightMeters | 7 | Height where the nose starts to rise, 0.1–100 |
 | FlareSeconds | 3 | Time to reduce sink rate to zero, 0–30. Zero keeps a constant descent rate |
-
-### [AmphibsWaterTakeoff]
-
-| Key | Default | Meaning |
-|---|---|---|
-| MaxSeaState | inherited | Maximum sea state for starting the water run |
 | LiftoffSpeedKnots | 1.25 × stall | Speed required to leave the water |
-| WaterAccelerationMps2 | 2 | Acceleration on the water or when below approach speed, 0.25–10 |
 | PlaningPitchDegrees | 4 | Pitch target before rotation, scaled by speed, −10 to 25 |
 | RotationStartFraction | 0.87 | Fraction of liftoff speed where rotation starts, 0–0.99 |
 | LiftoffPitchDegrees | 6 | Pitch target at liftoff, −10 to 30 |
@@ -100,10 +103,10 @@ surface at rest. The hull length is the part touching the water. Below,
 
 ## Floats
 
-Each `[AmphibsFloatN]` defines exactly one bottom contact point. Use any
-positive integer suffix. Gaps are allowed and there is no count field.
-The example below has a forward centre float and two aft floats. The
-forward float has stronger support and smaller spray.
+Each `[AmphibsFloatN]` defines a bottom contact point and optionally a
+mirrored partner. Use any positive integer suffix. Gaps are allowed and
+there is no count field. This example has a forward centre float and two
+aft floats. The aft pair overrides the shared length.
 
 ```ini
 [AmphibsFloatDefaults]
@@ -118,16 +121,25 @@ SprayScale=0.5
 
 [AmphibsFloat3]
 PositionMeters=-3,-1.2,-2
-
-[AmphibsFloat4]
-PositionMeters=3,-1.2,-2
+MirrorAxis=X
+LengthMeters=4
 ```
+
+`MirrorAxis` flips one local coordinate about the model origin. Use `X`
+for port and starboard, `Y` for up and down or `Z` for forward and aft.
+The second float uses the same length, buoyancy and effects, with spray
+and foam offsets reflected along that axis. Each float samples the water
+independently. A zero coordinate on the selected axis produces one float.
+
+Use separate sections without mirroring if the floats differ. Set
+`MirrorAxis=None` to override a mirror axis in `[AmphibsFloatDefaults]`.
 
 | Key | Default | Meaning |
 |---|---|---|
 | Enabled | True | False skips the float entirely |
 | PositionMeters | required | Bottom point relative to model origin. An invalid or missing point is skipped |
-| LengthMeters | 0.2 × L | Size of the float used for support and effects, 0.5–50 |
+| MirrorAxis | None | X, Y, Z or None, case-insensitive. An unknown value keeps only the original float |
+| LengthMeters | 0.2 × L, minimum 0.5 | Length of each float for support and effects, 0.5–50 |
 | Buoyancy | 0.7 | Support strength, 0–5. Zero allows effects without support |
 | FullImmersionMeters | 0.1 | Depth where the float produces full effects, 0.01–5 |
 
@@ -136,10 +148,7 @@ to its position. The highest lift contribution is used. Pitch and roll
 contributions add up to the configured limits. These are simplified
 corrections to the hull pose. The native game still treats the unit as an aircraft.
 
-With no numbered sections, the older `[Amphibs]` key `TipFloatMeters`
-defines a starboard point and mirrors it to port. `TipFloatLengthMeters`
-still supplies the default length. Any numbered section replaces the
-mirrored pair, even if disabled. With neither form, the hull works alone.
+Omit the numbered sections for a hull without floats.
 
 ## Spray and foam
 

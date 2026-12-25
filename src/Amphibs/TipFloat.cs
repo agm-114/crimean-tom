@@ -10,14 +10,15 @@ internal sealed class TipFloat
     internal readonly float Length, Immersion, Buoyancy;
     internal readonly WaterContactSettings Effects;
 
-    internal TipFloat(Vector3 metres, float defaultLength, SeaplaneSection section)
+    internal TipFloat(Vector3 metres, float defaultLength, SeaplaneSection section, Vector3 mirrorNormal = default)
     {
+        if (mirrorNormal != Vector3.zero) metres = Vector3.Reflect(metres, mirrorNormal);
         Offset = metres * Utils.heightInMeterToUnity(1);
         float length = section.Number("LengthMeters", defaultLength, 0.5f, 50);
         Length = Utils.heightInMeterToUnity(length);
         Immersion = Utils.heightInMeterToUnity(section.Number("FullImmersionMeters", 0.1f, 0.01f, 5));
         Buoyancy = section.Number("Buoyancy", 0.7f, 0, 5);
-        Effects = new(section, WakeSource.Float, length);
+        Effects = new(section, WakeSource.Float, length, mirrorNormal);
     }
 
     internal void Support(Vector3 position, Quaternion rotation, ref float lift, ref float pitch, ref float roll)
