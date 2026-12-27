@@ -169,8 +169,14 @@ internal static class PlayerPicture
         if (Singleton<SeaPower.Environment>.InstanceExists())
         {
             SeaPower.Environment environment = Singleton<SeaPower.Environment>.Instance;
-            clock["scenarioUtc"] = environment.StartTime.AddSeconds(GameTime.missionElapsedTime);
+            DateTime utc = environment.StartTime.AddSeconds(GameTime.missionElapsedTime);
+            clock["scenarioUtc"] = utc;
+#if SP_BETA
+            if (Singleton<RenderPosition>.InstanceExists())
+                clock["scenarioLocal"] = MissionLocalTime.ToLocal(utc, Singleton<RenderPosition>.Instance.CurrentGeoPosition._longitude);
+#else
             clock["scenarioLocal"] = environment.StartTimeLocal.AddSeconds(GameTime.missionElapsedTime);
+#endif
         }
         return clock;
     }

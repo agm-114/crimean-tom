@@ -46,7 +46,11 @@ internal static partial class PlayerFlightDeck
                 _ => "Setting up attack pass"
             }, gate, true, NominalRangeNm: ammo?._maxLaunchRangeInMiles);
         }
+#if SP_BETA
+        if (state is AdvancedMissileEvasion)
+#else
         if (state is MissileEvasion or AdvancedMissileEvasion)
+#endif
             return new("Evading", "Defensive maneuver interrupted the attack", true);
         return new(mount != null ? "Weapon assigned" : alignment != null ? "Aligning" : "Moving to engage", gate, true);
     }

@@ -38,6 +38,7 @@ internal class UiControls
         if (command.Action == "status") return new { time = TimeControls.Read(), keel = KeelInterop.Read() };
         if (command.Action == "ui-gallery") { snapshot = ""; return UiGallery.Open(command); }
         if (command.Action == "inspect") return Inspect();
+        if (command.Action == "unrep-check") return UnrepCheck.Read(command);
         if (command.Action == "units") return UnitSnapshot.Read();
         if (command.Action == "player-view") return PlayerControls.PlayerView(command.Text);
         if (command.Action == "player-waypoint") { snapshot = ""; return PlayerControls.Waypoint(command); }

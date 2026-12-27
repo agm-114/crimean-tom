@@ -142,6 +142,9 @@ function Copy-ModContent([string]$Name, [string]$Source, [string]$Destination, [
         'UNREP' {
             'supplies.ini','supplies.yml'
             Copy-Item -LiteralPath "$Source/scenarios" -Destination "$Destination/missions" -Recurse
+            if (Test-Path -LiteralPath "$Source/MNO-LICENSE.txt") {
+                Copy-Item -LiteralPath "$Source/MNO-LICENSE.txt" -Destination $Destination
+            }
             Copy-Item -LiteralPath "$Source/Rigging/Vertrep/LICENSE" -Destination "$Destination/VERTREP-LICENSE.txt"
             Copy-Item -LiteralPath "$Bin/YamlDotNet.dll" -Destination $Destination
         }

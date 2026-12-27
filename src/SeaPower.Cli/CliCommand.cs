@@ -24,6 +24,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         seapower-cli player-waypoint --ship SHIP_ID --latitude LAT --longitude LON --confirm
         seapower-cli player-standing-orders [--target TARGET_ID] [--setting SETTING_ID --value VALUE --confirm]
         seapower-cli ooda-status
+        seapower-cli unrep-check --supplier ID --receiver ID [--format json]
         seapower-cli units-update
         seapower-cli query --input FILE --query JSONPATH
         seapower-cli query --input FILE --where EXPRESSION [--order-by EXPRESSION] [--select EXPRESSION]
@@ -141,6 +142,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             "encyclopedia" => ["--unit", "--variant", "--confirm"],
             "click" => ["--snapshot", "--id", "--confirm"],
             "double-click" => ["--snapshot", "--id", "--index", "--confirm"],
+            "unrep-check" => ["--supplier", "--receiver"],
             "ui-gallery" => ["--confirm"],
             "set-value" => ["--snapshot", "--id", "--value"],
             "details" => ["--snapshot", "--id", "--depth"],
@@ -239,6 +241,15 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
             throw new ArgumentException("--value requires --setting.");
         string? pattern = options.ContainsKey("--require-pattern") ? Required("--require-pattern") : null;
         if (pattern?.Length > 4096) throw new ArgumentException("--require-pattern must not exceed 4096 characters.");
+        int UnitId(string key) => int.TryParse(Required(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && id != 0
+            ? id : throw new ArgumentException($"{key} requires a nonzero instance ID from units.");
+        int supplier = 0, receiver = 0;
+        if (action == "unrep-check")
+        {
+            supplier = UnitId("--supplier");
+            receiver = UnitId("--receiver");
+            if (receiver == supplier) throw new ArgumentException("Supplier and receiver must be different units.");
+        }
         bool controlAction = action is "click" or "double-click" or "select" or "expand" or "collapse" or "open" or "set-text" or "set-value" or "details";
         string snapshot = controlAction ? Required("--snapshot") : "";
         if (controlAction) Required("--id");
@@ -270,6 +281,7 @@ internal record CliCommand(GameRequest Request, int Seconds, int TimeoutSeconds,
         };
         return new(new(action)
         {
+            Supplier = supplier, Receiver = receiver,
             Snapshot = snapshot, Id = Number("--id", 0, 1, int.MaxValue),
             Depth = Number("--depth", 8, 0, 32),
             Index = action == "encyclopedia" ? Number("--variant", 0, 0, int.MaxValue) : Number("--index", -1, 0, int.MaxValue),

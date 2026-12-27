@@ -1,5 +1,29 @@
 # Sea Power CLI
 
+## 0.2.3 unreleased
+
+Run `seapower-cli units` with a mission loaded. Copy the supplier and receiver
+instance IDs, including any minus signs, into the read-only check.
+
+```powershell
+seapower-cli unrep-check --supplier -237 --receiver 89 --format json
+```
+
+Requires Game Bridge 0.2.3 and UNREP 0.2.23 or later. Use a surface supplier
+and a different ship or submarine in the same task force. `blocked` explains
+why a visit cannot be queued. `reloads` reports each magazine or launcher
+separately. Inspect `access` for the weapon's eligibility, `status` for its
+current state and `source` for the supplying stock. Multiple rows can share
+one pool, so their available rounds cannot be added together. A full weapon
+can be compatible even while new visits are disabled. No orders are issued.
+
+On Sea Power beta 0.9.3-261216b, the bridge uses the game's local time
+conversion and the remaining advanced missile evasion state. Main keeps its
+original time and evasion interfaces.
+
+Offline checks covered signed IDs, missing and invalid arguments, duplicate
+units and the read-only command boundary. Live mission output is pending.
+
 ## 0.2.2 unreleased
 
 - Uses the renamed `Controls`, `Settings`, and `UI` projects and namespaces.

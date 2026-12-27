@@ -16,7 +16,7 @@ public class GameBridge : MonoBehaviour
     private void Awake()
     {
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "keel" } }));
+        File.WriteAllText(Path.Combine(directory, "session.json"), JsonConvert.SerializeObject(new { session, capabilities = new[] { "load-scenario", "cancel-scenario", "menu", "encyclopedia", "details", "screenshot", "double-click", "workshop-update", "workshop-create", "workshop-preview-images", "workshop-content-only", "player-view", "player-waypoint", "player-standing-orders", "ooda-status", "unrep-check", "keel" } }));
         Debug.Log("[Sea Power Game Bridge] Enabled local command queue. Development use only.");
     }
 
@@ -42,10 +42,10 @@ public class GameBridge : MonoBehaviour
             else if (command.Action == "screenshot") StartCoroutine(Capture(command));
             else
             {
-                if (command.Action is not ("keel" or "inspect" or "details" or "status" or "units" or "ooda-status"
+                if (command.Action is not ("keel" or "inspect" or "details" or "status" or "units" or "unrep-check" or "ooda-status"
                     or "scenario-ready" or "encyclopedia-ready") && !(command.Action == "menu" && command.Text.Length == 0))
                     KeelInterop.EnsureReady();
-                using var activity = command.Action is "inspect" or "details" or "status" or "units" or "ooda-status"
+                using var activity = command.Action is "inspect" or "details" or "status" or "units" or "unrep-check" or "ooda-status"
                     or "scenario-ready" or "encyclopedia-ready" or "keel" ? null
                     : ModActivity.Begin(ActivityOwner, command.ActivityKind, $"{command.Action}: control={command.Id}, index={command.Index}");
                 Reply(command, controls.Execute(command));
@@ -104,6 +104,8 @@ internal class GameCommand
     public DateTime Expires { get; set; }
     public string Action { get; set; } = "inspect";
     public string Snapshot { get; set; } = "";
+    public int Supplier { get; set; }
+    public int Receiver { get; set; }
     public int Id { get; set; }
     public int Depth { get; set; } = 8;
     public int Index { get; set; } = -1;
