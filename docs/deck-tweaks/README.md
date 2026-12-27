@@ -64,7 +64,7 @@ Info shows assigned crew and the estimated time until the batch is
 ready, assuming its current crew allocation. The game's flight-deck timing
 multiplier applies. Instant preparation settings complete all work immediately.
 
-With [UNREP](../unrep/README.md#aviation-fuel-and-deck-tweaks) installed and
+With [UNREP](https://github.com/SEARATS/sp-unrep/blob/main/docs/unrep/README.md#aviation-fuel-and-deck-tweaks) installed and
 aviation fuel enabled, crews draw internal fuel from the ship as they load it.
 If the tank runs dry, affected aircraft wait and resume as stock arrives. This
 also applies to instant preparation. Recovery, abort and loadout changes keep

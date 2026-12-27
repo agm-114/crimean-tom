@@ -36,3 +36,6 @@
 	url = https://github.com/agm-114/jmsdf.git
 	branch = main
 	update = none
+[submodule "external/sp-unrep"]
+	path = external/sp-unrep
+	url = https://github.com/SEARATS/sp-unrep.git

@@ -5,7 +5,7 @@
   <Project Path="src/CrimeanTom.SeaPower/CrimeanTom.SeaPower.csproj" />
   <Project Path="src/DeckTweaks/DeckTweaks.csproj" />
   <Project Path="src/BoatOps/BoatOps.csproj" />
-  <Project Path="src/UNREP/UNREP.csproj" />
+  <Project Path="external/sp-unrep/src/UNREP/UNREP.csproj" />
   <Project Path="src/Observer/Observer.csproj" />
   <Project Path="src/Drones/Drones.csproj" />
   <Project Path="src/Hotreload/Hotreload.csproj" />

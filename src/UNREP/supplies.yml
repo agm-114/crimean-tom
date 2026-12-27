@@ -1,2 +1,0 @@
-# Allow a ship to participate in UNREP and VERTREP simultaneously.
-allowConcurrentUnrepAndVertrep: true

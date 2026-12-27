@@ -32,7 +32,7 @@
   {
     "id": "unrep",
     "title": "UNREP",
-    "modDirectory": "src/UNREP",
+    "modDirectory": "external/sp-unrep/src/UNREP",
     "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Rentz_and_Ranger_Unrep.jpg",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Rentz_and_Ranger_Unrep.jpg",
     "author": "U.S. Navy/PH3 Layman",

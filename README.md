@@ -13,7 +13,7 @@ The [Crimean Tom Workshop bundle](docs/crimean-tom/workshop-bundle.md) packages 
 | Airdrop | [Airdrop](src/Airdrop) | [Aircraft cargo drops](docs/airdrop/README.md) |
 | Deckpark | [Deckpark](src/Deckpark) | [Ground units on ships](docs/deckpark/README.md) |
 | Spacewar | [Spacewar](src/Spacewar) | [Satellites and orbits](docs/spacewar/README.md) |
-| UNREP | [UNREP](src/UNREP) | [Supplies tab](docs/unrep/README.md) |
+| UNREP | [SEARATS/sp-unrep](https://github.com/SEARATS/sp-unrep) | [Supplies tab](external/sp-unrep/docs/unrep/README.md) |
 | Sea Power CLI | [Game bridge](src/SeaPower.GameBridge), [CLI](src/SeaPower.Cli) | [UI and simulator inspection](docs/seapower-cli/README.md) |
 | Loading Profiler | [Profiler](src/SeaPower.LoadingProfiler), [bootstrap](src/SeaPower.LoadingProfiler.Bootstrap) | [Startup and scenario timings](docs/loading-profiler/README.md) |
 | Hotreload | [Hotreload](src/Hotreload) | [Preview models, pylons and loadouts while editing](docs/hotreload/README.md) |
@@ -50,6 +50,7 @@ Flotilla pins use the organization remotes.
 | sp-controls | `external/sp-controls` |
 | sp-ini | `tools/sp-ini` |
 | sp-internals | `external/sp-internals` |
+| sp-unrep | `external/sp-unrep` |
 | .github | `external/searats-github` |
 | crash-reports | `external/crash-reports` |
 
