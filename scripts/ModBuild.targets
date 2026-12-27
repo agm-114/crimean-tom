@@ -1,0 +1,28 @@
+<Project>
+  <!-- Imported only by build-mods.ps1, including in Controls and its generated bindings. -->
+  <PropertyGroup Condition="'$(SeaPowerBranch)' != ''">
+    <DefineConstants Condition="'$(SeaPowerBranch)' == 'main'">$(DefineConstants);SP_MAIN</DefineConstants>
+    <DefineConstants Condition="'$(SeaPowerBranch)' == 'beta'">$(DefineConstants);SP_BETA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SeaPowerBranch)' != '' and '$(TargetFramework)' == 'netstandard2.1'">
+    <AssemblyMetadata Include="SeaPowerBranch" Value="$(SeaPowerBranch)" />
+    <AssemblyMetadata Include="SeaPowerScriptsSha256" Value="$(SeaPowerScriptsSha256)" />
+  </ItemGroup>
+  <Target Name="RecordSeaPowerOutput" AfterTargets="Build" Condition="'$(SeaPowerOutputIndex)' != ''">
+    <WriteLinesToFile File="$(SeaPowerOutputIndex)/$(MSBuildProjectName).txt"
+                      Lines="$(TargetPath)" Overwrite="true" />
+  </Target>
+  <!-- The Controls project sets its normal staging paths inside this target.
+       Override it only for the isolated packaging invocation. -->
+  <Target Name="StageWorkshopPackage" AfterTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'Controls' and '$(SeaPowerBranch)' == 'main'">
+    <ItemGroup>
+      <_ControlsContent Include="$(MSBuildProjectDirectory)/README.md;$(MSBuildProjectDirectory)/../../content/workshop/controls/_info.ini" />
+      <_ControlsContent Include="$(MSBuildProjectDirectory)/../../content/workshop/controls/thumbnail.jpg"
+                        Condition="Exists('$(MSBuildProjectDirectory)/../../content/workshop/controls/thumbnail.jpg')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ControlsContent)" DestinationFolder="$(SeaPowerOutputIndex)/controls" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../../docs/controls-settings/changelog.md"
+          DestinationFiles="$(SeaPowerOutputIndex)/controls/CHANGELOG.md" />
+  </Target>
+</Project>

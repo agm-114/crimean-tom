@@ -72,7 +72,20 @@ The projects use the repository's .NET 10 SDK. Mods target `netstandard2.1` for 
 dotnet build CrimeanTom.slnx -p:DeployToGame=false
 ```
 
-Shared compiler settings and installation defaults live in `src/Directory.Build.props`. The solution includes all 13 projects.
+Shared compiler settings and installation defaults live in `src/Directory.Build.props`.
+
+For [main and beta Workshop packages](docs/build-mods.md), select the mods
+you want to rebuild. This command leaves Steam on the current branch.
+
+```powershell
+./scripts/build-mods.ps1 -Mod UNREP,Amphibs,DeckTweaks -BetaDir 'D:\Sea Power Beta'
+```
+
+Omit `-BetaDir` for a main-only package. Controls is packaged separately
+when required. UNREP development now happens in
+[SEARATS/sp-unrep](https://github.com/SEARATS/sp-unrep), pinned under
+`external/sp-unrep`. Its [commit map](external/sp-unrep/docs/commit-map.txt)
+connects the two histories.
 
 The default paths expect the Steam installation of Sea Power and the Workshop installation of AnchorChain. Override the `SeaPowerDir` or `AnchorChainDll` MSBuild properties if needed.
 
