@@ -1,5 +1,14 @@
 # Sea Power CLI
 
+## Game Bridge 0.2.4 unreleased
+
+- Bind the beta's three-argument mission briefing constructor so the bridge
+  can start on 0.9.3-261216b. Main continues to use the parameterless constructor.
+  CLI 0.2.3 works with both builds of this bridge.
+- Verified on the public beta with Keel 0.9.1. Live reads distinguished
+  automatic and excluded launchers, insufficient pool stock, and the
+  surface requirement after a submarine broke away.
+
 ## 0.2.3 unreleased
 
 Run `seapower-cli units` with a mission loaded. Copy the supplier and receiver
@@ -22,7 +31,7 @@ conversion and the remaining advanced missile evasion state. Main keeps its
 original time and evasion interfaces.
 
 Offline checks covered signed IDs, missing and invalid arguments, duplicate
-units and the read-only command boundary. Live mission output is pending.
+units and the read-only command boundary. Live checks are recorded above.
 
 ## 0.2.2 unreleased
 

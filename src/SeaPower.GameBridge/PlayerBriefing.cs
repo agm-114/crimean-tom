@@ -12,7 +12,12 @@ internal static class PlayerBriefing
     private static string? missionPath;
 
     [HarmonyPostfix]
+#if SP_BETA
+    [HarmonyPatch(typeof(MissionBriefViewModel), MethodType.Constructor,
+        new[] { typeof(string), typeof(string), typeof(MissionBriefViewModel.Options) })]
+#else
     [HarmonyPatch(typeof(MissionBriefViewModel), MethodType.Constructor)]
+#endif
     private static void RememberPane(MissionBriefViewModel __instance)
     {
         if (__instance.LeftContent is not { } content) return;
